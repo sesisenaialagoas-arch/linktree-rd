@@ -582,15 +582,16 @@ function generateStylesBlock() {
   const isFullTransparent = d.transparentBg || opacityVal === 0;
   const bgRule = isFullTransparent ? 'transparent' : hexToRgba(d.bgColor, opacityVal);
   const paddingRule = d.transparentBg ? '12px 4px' : '28px 20px';
-  const boxShadowRule = isFullTransparent ? 'none' : '0 12px 32px rgba(0, 0, 0, 0.18)';
-  const borderRule = isFullTransparent ? 'none' : '1px solid rgba(255, 255, 255, 0.08)';
-  const backdropRule = !isFullTransparent && opacityVal < 95 ? 'backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);' : '';
+  const boxShadowRule = isFullTransparent ? 'none' : '0 12px 32px rgba(0, 0, 0, 0.14)';
+  const borderRule = isFullTransparent ? 'none' : '1px solid rgba(128, 128, 128, 0.16)';
+  const backdropRule = !isFullTransparent && opacityVal < 95 ? 'backdrop-filter: saturate(180%) blur(18px); -webkit-backdrop-filter: saturate(180%) blur(18px);' : '';
 
   return `<style>
   /* RD Linktree Studio (${escapeHtml(state.treeId)}) */
   .rd-lt-root, .rd-lt-root * {
     box-sizing: border-box;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
   .rd-lt-root {
     width: 100%;
@@ -1854,9 +1855,30 @@ function initEvents() {
   });
 
   const PRESETS = {
+    'apple-light': {
+      transparentBg: false,
+      bgColor: '#f5f5f7',
+      bgOpacity: 85,
+      textColor: '#1d1d1f',
+      btnBg: '#ffffff',
+      btnText: '#1d1d1f',
+      btnBorder: '#0071e3',
+      btnRadius: '14px'
+    },
+    'apple-dark': {
+      transparentBg: false,
+      bgColor: '#1c1c1e',
+      bgOpacity: 85,
+      textColor: '#f5f5f7',
+      btnBg: '#2c2c2e',
+      btnText: '#f5f5f7',
+      btnBorder: '#0a84ff',
+      btnRadius: '14px'
+    },
     'rd-dark': {
       transparentBg: false,
       bgColor: '#0f172a',
+      bgOpacity: 95,
       textColor: '#f8fafc',
       btnBg: '#1e293b',
       btnText: '#ffffff',
@@ -1865,6 +1887,7 @@ function initEvents() {
     'clean-light': {
       transparentBg: false,
       bgColor: '#f8fafc',
+      bgOpacity: 95,
       textColor: '#0f172a',
       btnBg: '#ffffff',
       btnText: '#0f172a',
@@ -1873,14 +1896,16 @@ function initEvents() {
     emerald: {
       transparentBg: false,
       bgColor: '#064e3b',
+      bgOpacity: 95,
       textColor: '#ecfdf5',
       btnBg: '#047857',
       btnText: '#ffffff',
       btnBorder: '#34d399'
     },
     'transparent-rd': {
-      transparentBg: true,
+      transparentBg: false,
       bgColor: '#0f172a',
+      bgOpacity: 5,
       textColor: '#ffffff',
       btnBg: '#1e293b',
       btnText: '#ffffff',
@@ -2075,6 +2100,41 @@ function initEvents() {
     lockOverlay.hidden = false;
     passInput.focus();
   });
+
+  // Toggle de Modo Claro / Escuro (seguindo modern-web-guidance `dark-mode-toggle`)
+  const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+  const themeToggleBtn = document.getElementById('btn-theme-toggle');
+
+  if (themeToggleBtn && colorSchemeMeta) {
+    themeToggleBtn.addEventListener('click', () => {
+      const systemScheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      let stored = null;
+      try {
+        stored = localStorage.getItem('color-scheme');
+      } catch {}
+
+      const currentRendered = stored === 'light' || stored === 'dark' ? stored : systemScheme;
+      const targetScheme = currentRendered === 'dark' ? 'light' : 'dark';
+
+      if (targetScheme === systemScheme) {
+        try {
+          localStorage.removeItem('color-scheme');
+        } catch {}
+        colorSchemeMeta.content = 'light dark';
+      } else {
+        try {
+          localStorage.setItem('color-scheme', targetScheme);
+        } catch {}
+        colorSchemeMeta.content = targetScheme;
+      }
+    });
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === 'color-scheme') {
+        colorSchemeMeta.content = event.newValue || 'light dark';
+      }
+    });
+  }
 }
 
 // Inicialização
