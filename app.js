@@ -1300,6 +1300,11 @@ function renderModularExportSnippets() {
   container.innerHTML = html;
 }
 
+function generateAutoEmbedCode() {
+  const safeId = escapeHtml(state.treeId || 'institucional-principal');
+  return `<div data-rd-linktree="${safeId}"></div>\n<script src="https://linktree-rd.vercel.app/embed.js" async></script>`;
+}
+
 function updatePreviewAndExport() {
   saveAllTreesLocally();
   const fullCode = generateFullSingleComponentCode();
@@ -1315,6 +1320,9 @@ function updatePreviewAndExport() {
       </div>
     </div>
   `;
+
+  const autoEmbedEl = document.getElementById('code-auto-embed');
+  if (autoEmbedEl) autoEmbedEl.textContent = generateAutoEmbedCode();
 
   document.getElementById('code-single-component').textContent = fullCode;
   renderModularExportSnippets();

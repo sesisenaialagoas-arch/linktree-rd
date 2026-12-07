@@ -13,7 +13,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>RD Linktree Studio — SESI SENAI</title>
-  <link rel="stylesheet" href="styles.css?v=20261203-1" />
+  <link rel="stylesheet" href="styles.css?v=20261207-1" />
 </head>
 <body>
   <!-- Tela de Bloqueio / Login Seguro (Seguindo autofill-sign-in-form) -->
@@ -381,20 +381,47 @@
 
       <!-- ABA 4: EXPORTAÇÃO RD STATION -->
       <div class="tab-panel" id="tab-export" role="tabpanel">
+        <!-- NOVO: MODO AUTOMÁTICO HÍBRIDO (VERCEL CDN + PLANILHA GOOGLE) -->
         <div class="panel-card">
           <div class="panel-header">
             <div>
-              <h2>Opção A: Carregar em 1 Único Componente HTML no RD Station</h2>
-              <p class="panel-subtitle pretty-text">O código abaixo já inclui o identificador desta árvore (<code id="export-tree-id-badge"></code>), o disparo para o GTM (<code>dataLayer</code>) e o envio automático de cliques para a sua Planilha Google!</p>
+              <h2>⚡ Opção A (Recomendado): Código Automático — Atualiza Sozinho no RD!</h2>
+              <p class="panel-subtitle pretty-text">Cole estas <strong>2 linhas</strong> no componente HTML do RD Station <strong>uma única vez</strong>. Sempre que você editar este Linktree (<code id="export-tree-id-badge"></code>) e clicar em <strong>☁️ Salvar na Planilha</strong>, a Landing Page no RD Station atualiza sozinha via CDN da Vercel (mantendo 100% do GTM, UTMs e cliques)!</p>
             </div>
           </div>
 
           <div class="copyable">
             <span class="copy">
-              <button type="button" class="copy-button" command="--copy" commandfor="code-single-component" aria-label="Copiar código para componente HTML único">
+              <button type="button" class="copy-button" command="--copy" commandfor="code-auto-embed" aria-label="Copiar código automático de 2 linhas para o RD Station">
                 <span class="icon-copy" aria-hidden="true">📋</span>
                 <span class="icon-check" aria-hidden="true">✓</span>
-                <span>Copiar Código Completo</span>
+                <span>Copiar Código Automático</span>
+              </button>
+              <span class="tip" role="status"></span>
+            </span>
+            <pre><code id="code-auto-embed"></code></pre>
+          </div>
+
+          <div class="info-callout">
+            <strong>💡 Quer dividir em vários componentes HTML no RD Station (também automático)?</strong>
+            <p class="pretty-text">Basta adicionar <code>data-part="header"</code> no componente da marca e <code>data-part="links"</code> (ou <code>data-part="link-1"</code>, <code>data-part="link-2"</code>...) nos componentes dos botões! O script <code>embed.js</code> faz apenas 1 única chamada para todos eles.</p>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Opção B: Código HTML Estático Completo (1 Componente HTML — Backup)</h2>
+              <p class="panel-subtitle pretty-text">Use esta opção apenas se preferir colar o HTML completo estático (neste modo, alterações futuras exigem colar o código de novo no RD Station).</p>
+            </div>
+          </div>
+
+          <div class="copyable">
+            <span class="copy">
+              <button type="button" class="copy-button" command="--copy" commandfor="code-single-component" aria-label="Copiar código HTML estático completo">
+                <span class="icon-copy" aria-hidden="true">📋</span>
+                <span class="icon-check" aria-hidden="true">✓</span>
+                <span>Copiar HTML Estático</span>
               </button>
               <span class="tip" role="status"></span>
             </span>
@@ -405,8 +432,8 @@
         <div class="panel-card">
           <div class="panel-header">
             <div>
-              <h2>Opção B: Carregar em Mais de Um Componente HTML (Modular)</h2>
-              <p class="panel-subtitle pretty-text">Para dividir a marca e os botões em vários componentes HTML separados dentro da Landing Page do RD Station.</p>
+              <h2>Opção C: Código HTML Estático Modular (Múltiplos Componentes)</h2>
+              <p class="panel-subtitle pretty-text">Blocos HTML estáticos separados caso prefira colar cada botão manualmente.</p>
             </div>
           </div>
 
@@ -585,6 +612,6 @@
     </aside>
   </main>
 
-  <script src="app.js?v=20261203-1"></script>
+  <script src="app.js?v=20261207-1"></script>
 </body>
 </html>
