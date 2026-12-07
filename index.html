@@ -13,7 +13,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>RD Links Studio — SESI SENAI</title>
-  <link rel="stylesheet" href="styles.css?v=20261207-4" />
+  <link rel="stylesheet" href="styles.css?v=20261207-5" />
 </head>
 <body>
   <!-- Tela de Bloqueio / Login Seguro (Seguindo autofill-sign-in-form) -->
@@ -67,8 +67,11 @@
     </div>
 
     <div class="header-actions" aria-label="Menu global da ferramenta">
-      <button type="button" class="btn btn-secondary btn-sm" id="btn-go-home" title="Voltar para a tela inicial com todas as páginas de Links">
+      <button type="button" class="btn btn-secondary btn-sm nav-active-pill" id="btn-go-home" title="Ver todas as páginas de Links">
         🏠 Minhas Páginas
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-go-global-dash" title="Abrir Dashboard Geral com filtros e insights de todas as páginas">
+        📊 Dashboard Geral
       </button>
       <span id="sheets-status-badge" class="cloud-badge disconnected" title="Status da conexão com a Planilha Google">
         ⚡ Planilha: Não configurada
@@ -126,6 +129,219 @@
     </div>
   </section>
 
+  <!-- DASHBOARD GERAL EXTERNO (CONSOLIDADO + FILTROS + INSIGHTS) -->
+  <section id="global-dashboard-view" class="global-dashboard-view" aria-label="Dashboard Geral de Cliques" hidden>
+    <div class="home-hero">
+      <div>
+        <h2 class="balanced-heading">Dashboard Geral de Performance</h2>
+        <p class="pretty-text">Acompanhe cliques, origens (UTMs), dispositivos e insights de todas as suas páginas de links no RD Station.</p>
+      </div>
+      <div style="display: flex; gap: 0.55rem; flex-wrap: wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-export-csv" title="Baixar tabela filtrada em Excel/CSV">
+          📥 Exportar CSV
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-refresh-global-dash">
+          ↻ Atualizar Dados
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Filtros Globais -->
+    <div class="dash-filters-bar">
+      <div class="form-group">
+        <label for="g-filter-tree">Página de Links</label>
+        <select id="g-filter-tree">
+          <option value="ALL">Todas as Páginas (Consolidado)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="g-filter-days">Período</label>
+        <select id="g-filter-days">
+          <option value="ALL">Todo o histórico</option>
+          <option value="1">Hoje (Últimas 24h)</option>
+          <option value="7" selected>Últimos 7 dias</option>
+          <option value="30">Últimos 30 dias</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="g-filter-utm">Origem (utm_source)</label>
+        <select id="g-filter-utm">
+          <option value="ALL">Todas as Origens</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="g-filter-device">Dispositivo</label>
+        <select id="g-filter-device">
+          <option value="ALL">Todos (Mobile + Desktop)</option>
+          <option value="Mobile">Mobile</option>
+          <option value="Desktop">Desktop</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- KPIs Globais -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Total de Cliques</span>
+        <span class="kpi-value" id="g-kpi-total">0</span>
+        <span class="kpi-sub" id="g-kpi-source">Sincronizado com Planilha</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Média por Dia</span>
+        <span class="kpi-value" id="g-kpi-avg">0</span>
+        <span class="kpi-sub">cliques / dia ativo</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Botão Campeão</span>
+        <span class="kpi-value" id="g-kpi-top-btn" style="font-size: 1.02rem;">—</span>
+        <span class="kpi-sub" id="g-kpi-top-btn-share">0 cliques (0%)</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Participação Mobile</span>
+        <span class="kpi-value" id="g-kpi-mobile-pct">0%</span>
+        <span class="kpi-sub" id="g-kpi-device-split">0 Mobile · 0 Desktop</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Principal Origem (UTM)</span>
+        <span class="kpi-value" id="g-kpi-top-utm" style="font-size: 1.05rem;">—</span>
+        <span class="kpi-sub" id="g-kpi-top-utm-sub">canal com mais cliques</span>
+      </div>
+    </div>
+
+    <!-- Insights Automáticos -->
+    <div class="panel-card">
+      <div class="panel-header">
+        <div>
+          <h2>💡 Insights Rápidos do Período</h2>
+          <p class="panel-subtitle pretty-text">Resumo automático para apoiar decisões diárias de campanhas e otimização.</p>
+        </div>
+      </div>
+      <div class="insights-list" id="g-insights-list"></div>
+    </div>
+
+    <!-- Tendência Diária + Dispositivos & Origens -->
+    <div class="dash-two-col">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>📈 Evolução Diária de Cliques</h2>
+            <p class="panel-subtitle">Últimos 14 dias com atividade</p>
+          </div>
+        </div>
+        <div class="trend-chart" id="g-trend-chart"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>📱 Dispositivos &amp; Canais (UTM)</h2>
+            <p class="panel-subtitle">De onde vêm os cliques nas suas LPs</p>
+          </div>
+        </div>
+        <div>
+          <div class="device-split-bar">
+            <div class="device-seg-mobile" id="g-bar-mobile" style="width: 50%;"></div>
+            <div class="device-seg-desktop" id="g-bar-desktop" style="width: 50%;"></div>
+          </div>
+          <div class="device-legend">
+            <span style="color: var(--brand-color);" id="g-leg-mobile">📱 Mobile: 0%</span>
+            <span style="color: var(--success);" id="g-leg-desktop">💻 Desktop: 0%</span>
+          </div>
+        </div>
+        <div class="bar-chart-list" id="g-utm-bars"></div>
+      </div>
+    </div>
+
+    <!-- Ranking de Páginas + Ranking de Botões -->
+    <div class="dash-two-col">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>🏆 Ranking de Páginas de Links</h2>
+            <p class="panel-subtitle">Volume de cliques por página publicada</p>
+          </div>
+        </div>
+        <div class="bar-chart-list" id="g-trees-bars"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>🔥 Top Botões Mais Clicados</h2>
+            <p class="panel-subtitle">Botões com maior engajamento no período</p>
+          </div>
+        </div>
+        <div class="bar-chart-list" id="g-buttons-bars"></div>
+      </div>
+    </div>
+
+    <!-- Tabela Detalhada Responsiva -->
+    <div class="panel-card">
+      <div class="panel-header">
+        <div>
+          <h2>📋 Detalhamento Completo por Botão</h2>
+          <p class="panel-subtitle">Clique em Exportar CSV no topo para levar estes dados para o Excel.</p>
+        </div>
+      </div>
+      <div tabindex="0" role="region" aria-labelledby="g-clicks-table-caption" class="table-wrapper">
+        <table>
+          <caption id="g-clicks-table-caption">Desempenho detalhado por botão e página de links</caption>
+          <thead>
+            <tr>
+              <th scope="col">Botão / Texto</th>
+              <th scope="col">Links</th>
+              <th scope="col">ID Botão</th>
+              <th scope="col">Principal UTM</th>
+              <th scope="col">Último Clique</th>
+              <th scope="col">Total Cliques</th>
+            </tr>
+          </thead>
+          <tbody id="g-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Configurações Avançadas da Planilha Google (Retrátil) -->
+    <details class="settings-accordion">
+      <summary>
+        <span>⚙️ Configurações da Planilha Google &amp; Código do Apps Script</span>
+        <span class="form-hint">Clique para expandir</span>
+      </summary>
+
+      <div style="display: flex; flex-direction: column; gap: 1.15rem;">
+        <div class="form-group">
+          <label for="input-sheets-url">
+            <span>URL do Web App do Google Apps Script (termina em <code>/exec</code>)</span>
+            <span class="form-hint">Protegido por <code>APP_MASTER_PASSWORD</code> no servidor da Planilha.</span>
+          </label>
+          <div class="upload-inline">
+            <input type="url" id="input-sheets-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+            <button type="button" class="btn btn-primary btn-sm" id="btn-connect-sheets" style="white-space: nowrap;">
+              🔄 Conectar &amp; Sincronizar
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 0.45rem;">
+            🛠️ Código do Google Apps Script (Copiar para Extensões &gt; Apps Script na Planilha)
+          </label>
+          <div class="copyable">
+            <span class="copy">
+              <button type="button" class="copy-button" command="--copy" commandfor="code-apps-script" aria-label="Copiar código do Google Apps Script">
+                <span class="icon-copy" aria-hidden="true">📋</span>
+                <span class="icon-check" aria-hidden="true">✓</span>
+                <span>Copiar Script da Planilha</span>
+              </button>
+              <span class="tip" role="status"></span>
+            </span>
+            <pre><code id="code-apps-script">Carregando código do Google Apps Script...</code></pre>
+          </div>
+        </div>
+      </div>
+    </details>
+  </section>
+
   <!-- EDITOR COMPLETO (EXIBIDO AO ABRIR/EDITAR UMA PÁGINA) -->
   <div id="editor-shell" class="editor-shell" hidden>
   <!-- Barra Contextual da Página de Links Ativa (1 única linha) -->
@@ -178,7 +394,7 @@
           4. Código RD
         </button>
         <button type="button" class="tab-btn" data-tab="tab-dashboard" role="tab" aria-selected="false">
-          5. 📊 Dashboard &amp; Sheets
+          5. 📊 Analytics desta Página
         </button>
       </nav>
 
@@ -487,63 +703,27 @@
         </div>
       </div>
 
-      <!-- ABA 5: DASHBOARD DE CLIQUES & INTEGRAÇÃO GOOGLE SHEETS -->
+      <!-- ABA 5: DASHBOARD INDIVIDUAL DESTA PÁGINA DE LINKS -->
       <div class="tab-panel" id="tab-dashboard" role="tabpanel">
         <div class="panel-card">
           <div class="panel-header">
             <div>
-              <h2>☁️ Conexão com Google Sheets (Cliques + Salvamento de Árvores)</h2>
-              <p class="panel-subtitle pretty-text">Cole abaixo a URL do seu Web App do Google Apps Script. Ela ficará embutida automaticamente nos códigos gerados para o RD Station e alimentará este Dashboard.</p>
+              <h2>📊 Analytics desta Página (<code id="tree-dash-id-label"></code>)</h2>
+              <p class="panel-subtitle pretty-text">Métricas exclusivas dos botões desta página de links. Para ver todas as páginas juntas, abra o <strong>Dashboard Geral</strong> no topo.</p>
             </div>
-          </div>
-
-          <div class="form-grid">
-            <div class="form-group full">
-              <label for="input-sheets-url">
-                <span>URL do Web App do Google Apps Script (termina em <code>/exec</code>)</span>
-                <span class="form-hint">Protegido por <code>APP_MASTER_PASSWORD</code> no servidor da Planilha.</span>
-              </label>
-              <div class="upload-inline">
-                <input type="url" id="input-sheets-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
-                <button type="button" class="btn btn-primary btn-sm" id="btn-connect-sheets" style="white-space: nowrap;">
-                  🔄 Conectar &amp; Sincronizar
-                </button>
-              </div>
-              <span class="form-hint">
-                🔒 <strong>Como a segurança funciona:</strong> O código gerado para o RD Station contém apenas a permissão pública de registrar cliques (<code>action: "click"</code>). Já a leitura do Dashboard e o salvamento de árvores exigem a sua <strong>Senha Base do App</strong> validada direto dentro do Google Apps Script!
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <!-- PAINEL DE ANALYTICS E CLIQUES -->
-        <div class="panel-card">
-          <div class="panel-header">
-            <div>
-              <h2>📊 Dashboard de Cliques (Multi-Links)</h2>
-              <p class="panel-subtitle pretty-text">Acompanhe os cliques registrados em todas as suas árvores publicadas no RD Station.</p>
-            </div>
-            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-test-click-cloud" title="Envia um clique simulado da árvore atual para testar o Dashboard">
-                🧪 Simular Clique Teste
+            <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-test-click-cloud" title="Envia um clique simulado desta página para testar o rastreamento">
+                🧪 Simular Clique
               </button>
               <button type="button" class="btn btn-primary btn-sm" id="btn-refresh-dashboard">
-                ↻ Atualizar Dados
+                ↻ Atualizar
               </button>
             </div>
           </div>
 
-          <!-- Filtros do Dashboard -->
           <div class="form-grid">
             <div class="form-group">
-              <label for="dash-filter-tree">Filtrar por Links</label>
-              <select id="dash-filter-tree">
-                <option value="ALL">Todas as Árvores (Consolidado)</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="dash-filter-days">Período</label>
+              <label for="dash-filter-days">Período desta Página</label>
               <select id="dash-filter-days">
                 <option value="ALL">Todo o histórico</option>
                 <option value="1">Hoje (Últimas 24h)</option>
@@ -553,74 +733,49 @@
             </div>
           </div>
 
-          <!-- KPIs -->
+          <!-- KPIs Individuais -->
           <div class="kpi-grid">
             <div class="kpi-card">
-              <span class="kpi-label">Total de Cliques</span>
+              <span class="kpi-label">Cliques desta Página</span>
               <span class="kpi-value" id="kpi-total-clicks">0</span>
-              <span class="kpi-sub" id="kpi-source-mode">Dados locais / demonstração</span>
+              <span class="kpi-sub" id="kpi-source-mode">Planilha ao vivo</span>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">Botão Mais Clicado</span>
-              <span class="kpi-value" id="kpi-top-btn" style="font-size: 1.05rem;">—</span>
-              <span class="kpi-sub" id="kpi-top-btn-count">0 cliques</span>
+              <span class="kpi-label">Botão Campeão</span>
+              <span class="kpi-value" id="kpi-top-btn" style="font-size: 1rem;">—</span>
+              <span class="kpi-sub" id="kpi-top-btn-count">0 cliques (0%)</span>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">Árvores com Cliques</span>
-              <span class="kpi-value" id="kpi-active-trees">0</span>
-              <span class="kpi-sub">Páginas de Links monitoradas</span>
+              <span class="kpi-label">Taxa Mobile</span>
+              <span class="kpi-value" id="kpi-tree-mobile">0%</span>
+              <span class="kpi-sub" id="kpi-tree-devices">0 Mobile · 0 Desktop</span>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">Principal Origem (UTM)</span>
-              <span class="kpi-value" id="kpi-top-utm" style="font-size: 1.1rem;">—</span>
-              <span class="kpi-sub">utm_source mais frequente</span>
+              <span class="kpi-label">Principal Origem</span>
+              <span class="kpi-value" id="kpi-top-utm" style="font-size: 1.05rem;">—</span>
+              <span class="kpi-sub">utm_source líder</span>
             </div>
           </div>
 
-          <!-- Gráfico de Barras dos Botões -->
+          <!-- Insights específicos desta página -->
+          <div class="insights-list" id="tree-insights-list"></div>
+
+          <!-- Tendência Diária desta página -->
           <div>
-            <h3 style="font-size: 0.86rem; color: var(--text-secondary); margin-bottom: 0.6rem;">Ranking Visual de Cliques por Botão</h3>
+            <h3 style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.45rem;">📈 Cliques por Dia (Últimos 10 dias)</h3>
+            <div class="trend-chart" id="tree-trend-chart" style="height: 120px;"></div>
+          </div>
+
+          <!-- Desempenho de cada botão desta página (incluindo % de cliques e alertas de 0 cliques) -->
+          <div>
+            <h3 style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.55rem;">🎯 Desempenho dos Botões desta Página</h3>
             <div class="bar-chart-list" id="dashboard-bars-container"></div>
           </div>
 
-          <!-- Tabela Responsiva (Seguindo modern-web-guidance `responsive-table`) -->
-          <div tabindex="0" role="region" aria-labelledby="clicks-table-caption" class="table-wrapper">
-            <table>
-              <caption id="clicks-table-caption">Desempenho detalhado por botão e árvore de links</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Botão / Texto</th>
-                  <th scope="col">Links</th>
-                  <th scope="col">ID Botão</th>
-                  <th scope="col">Principal UTM</th>
-                  <th scope="col">Último Clique</th>
-                  <th scope="col">Total Cliques</th>
-                </tr>
-              </thead>
-              <tbody id="dashboard-table-body"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- PASSO A PASSO E SCRIPT DO GOOGLE SHEETS -->
-        <div class="panel-card">
-          <div class="panel-header">
-            <div>
-              <h2>🛠️ Código do Google Apps Script (Para colar na sua Planilha Google)</h2>
-              <p class="panel-subtitle pretty-text">Em uma planilha nova (<code>sheets.new</code>), vá em <strong>Extensões &gt; Apps Script</strong>, cole o código abaixo e clique em <strong>Implantar &gt; Nova implantação &gt; App da Web</strong> (Acesso: <em>Qualquer pessoa</em>).</p>
-            </div>
-          </div>
-
-          <div class="copyable">
-            <span class="copy">
-              <button type="button" class="copy-button" command="--copy" commandfor="code-apps-script" aria-label="Copiar código do Google Apps Script">
-                <span class="icon-copy" aria-hidden="true">📋</span>
-                <span class="icon-check" aria-hidden="true">✓</span>
-                <span>Copiar Script da Planilha</span>
-              </button>
-              <span class="tip" role="status"></span>
-            </span>
-            <pre><code id="code-apps-script">Carregando código do Google Apps Script...</code></pre>
+          <!-- Últimos 10 cliques registrados nesta página -->
+          <div>
+            <h3 style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.55rem;">🕒 Últimos Cliques Registrados</h3>
+            <div class="recent-feed" id="tree-recent-feed"></div>
           </div>
         </div>
       </div>
@@ -659,6 +814,6 @@
   </main>
   </div>
 
-  <script src="app.js?v=20261207-4"></script>
+  <script src="app.js?v=20261207-5"></script>
 </body>
 </html>

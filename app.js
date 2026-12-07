@@ -550,6 +550,7 @@ async function syncWithGoogleSheets(showFeedback = false) {
       renderLinksEditor();
       updatePreviewAndExport();
       renderDashboard();
+      renderGlobalDashboard();
 
       if (showFeedback) {
         alert('Conectado e sincronizado com sucesso com sua Planilha Google!');
@@ -687,13 +688,35 @@ function formatDateBr(iso) {
   return d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
+function updateTopNavHighlight(activeView) {
+  const homeBtn = document.getElementById('btn-go-home');
+  const dashBtn = document.getElementById('btn-go-global-dash');
+  if (homeBtn) homeBtn.classList.toggle('nav-active-pill', activeView === 'home');
+  if (dashBtn) dashBtn.classList.toggle('nav-active-pill', activeView === 'global-dashboard');
+}
+
 function showHomeView() {
   currentView = 'home';
   const homeEl = document.getElementById('home-view');
   const editorEl = document.getElementById('editor-shell');
+  const gDashEl = document.getElementById('global-dashboard-view');
   if (homeEl) homeEl.hidden = false;
   if (editorEl) editorEl.hidden = true;
+  if (gDashEl) gDashEl.hidden = true;
+  updateTopNavHighlight('home');
   renderHomeView();
+}
+
+function showGlobalDashboardView() {
+  currentView = 'global-dashboard';
+  const homeEl = document.getElementById('home-view');
+  const editorEl = document.getElementById('editor-shell');
+  const gDashEl = document.getElementById('global-dashboard-view');
+  if (homeEl) homeEl.hidden = true;
+  if (editorEl) editorEl.hidden = true;
+  if (gDashEl) gDashEl.hidden = false;
+  updateTopNavHighlight('global-dashboard');
+  renderGlobalDashboard();
 }
 
 function openTreeInEditor(treeId, initialTab = 'tab-brand') {
@@ -704,13 +727,17 @@ function openTreeInEditor(treeId, initialTab = 'tab-brand') {
   currentView = 'editor';
   const homeEl = document.getElementById('home-view');
   const editorEl = document.getElementById('editor-shell');
+  const gDashEl = document.getElementById('global-dashboard-view');
   if (homeEl) homeEl.hidden = true;
+  if (gDashEl) gDashEl.hidden = true;
   if (editorEl) editorEl.hidden = false;
+  updateTopNavHighlight('editor');
 
   renderTreeSwitcher();
   syncFormInputsFromState();
   renderLinksEditor();
   updatePreviewAndExport();
+  renderDashboard();
 
   const tabBtn = document.querySelector(`.tab-btn[data-tab="${initialTab}"]`);
   if (tabBtn) tabBtn.click();
@@ -1208,51 +1235,124 @@ ${script}`;
 }
 
 /* =========================================================================
-   SELETOR DE ÁRVORES & DASHBOARD MULTI-LINKTREE
+   SELETOR DE PÁGINAS, DASHBOARD GERAL EXTERNO & ANALYTICS POR PÁGINA
    ========================================================================= */
 
 function renderTreeSwitcher() {
   const select = document.getElementById('select-active-tree');
-  const dashFilter = document.getElementById('dash-filter-tree');
-  const currentFilterVal = dashFilter.value || 'ALL';
+  const gTreeFilter = document.getElementById('g-filter-tree');
+  const currentFilterVal = gTreeFilter ? gTreeFilter.value || 'ALL' : 'ALL';
 
-  select.innerHTML = '';
-  dashFilter.innerHTML = `<option value="ALL">Todas as Árvores (Consolidado)</option>`;
+  if (select) select.innerHTML = '';
+  if (gTreeFilter) gTreeFilter.innerHTML = `<option value="ALL">Todas as Páginas (Consolidado)</option>`;
 
   Object.values(treesMap).forEach((tree) => {
-    const badge = tree.source === 'sheets' ? '☁️ ' : '📁 ';
-    const opt = document.createElement('option');
-    opt.value = tree.treeId;
-    opt.textContent = `${badge}${tree.treeName} (${tree.treeId})`;
-    if (tree.treeId === state.treeId) opt.selected = true;
-    select.appendChild(opt);
+    const badge = tree.source === 'sheets' ? '☁️ ' : '💻 ';
+    if (select) {
+      const opt = document.createElement('option');
+      opt.value = tree.treeId;
+      opt.textContent = `${badge}${tree.treeName} (${tree.treeId})`;
+      if (tree.treeId === state.treeId) opt.selected = true;
+      select.appendChild(opt);
+    }
 
-    const fOpt = document.createElement('option');
-    fOpt.value = tree.treeId;
-    fOpt.textContent = `${tree.treeName} (${tree.treeId})`;
-    dashFilter.appendChild(fOpt);
+    if (gTreeFilter) {
+      const fOpt = document.createElement('option');
+      fOpt.value = tree.treeId;
+      fOpt.textContent = `${tree.treeName} (${tree.treeId})`;
+      gTreeFilter.appendChild(fOpt);
+    }
   });
 
-  if ([...dashFilter.options].some((o) => o.value === currentFilterVal)) {
-    dashFilter.value = currentFilterVal;
+  if (gTreeFilter && [...gTreeFilter.options].some((o) => o.value === currentFilterVal)) {
+    gTreeFilter.value = currentFilterVal;
   }
 
   document.getElementById('input-tree-id').value = state.treeId;
   document.getElementById('input-tree-name').value = state.treeName;
   const exportBadge = document.getElementById('export-tree-id-badge');
   if (exportBadge) exportBadge.textContent = state.treeId;
+  const treeDashLabel = document.getElementById('tree-dash-id-label');
+  if (treeDashLabel) treeDashLabel.textContent = state.treeId;
 }
 
-function renderDashboard() {
-  const allClicks = sheetsWebhookUrl && cloudClicksCache.length > 0 ? cloudClicksCache : getLocalClicks();
-  const treeFilter = document.getElementById('dash-filter-tree').value || 'ALL';
-  const daysFilter = document.getElementById('dash-filter-days').value || 'ALL';
+function getAllClicksData() {
+  return sheetsWebhookUrl && cloudClicksCache.length > 0 ? cloudClicksCache : getLocalClicks();
+}
+
+function renderTrendChart(containerEl, clicksList, maxDays = 14) {
+  if (!containerEl) return;
+  const countsByDay = {};
+  const today = new Date();
+  const keys = [];
+  for (let i = maxDays - 1; i >= 0; i--) {
+    const d = new Date(today.getTime() - i * 24 * 3600 * 1000);
+    const key = d.toISOString().slice(0, 10);
+    keys.push({
+      key,
+      label: d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+    });
+    countsByDay[key] = 0;
+  }
+
+  clicksList.forEach((c) => {
+    if (!c.timestamp) return;
+    const d = new Date(c.timestamp);
+    if (Number.isNaN(d.getTime())) return;
+    const key = d.toISOString().slice(0, 10);
+    if (key in countsByDay) countsByDay[key] += 1;
+  });
+
+  const maxVal = Math.max(1, ...Object.values(countsByDay));
+  containerEl.innerHTML = keys
+    .map((item) => {
+      const val = countsByDay[item.key] || 0;
+      const hPct = val === 0 ? 4 : Math.max(10, Math.round((val / maxVal) * 100));
+      return `
+        <div class="trend-col" title="${item.label}: ${val} cliques">
+          <span class="trend-val">${val > 0 ? val : ''}</span>
+          <div class="trend-bar" style="height: ${hPct}%; opacity: ${val === 0 ? '0.2' : '1'};"></div>
+          <span class="trend-day">${item.label}</span>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+let lastGlobalFilteredRows = [];
+
+function renderGlobalDashboard() {
+  const allClicks = getAllClicksData();
+
+  // Popula filtro de UTMs preservando seleção atual
+  const utmSelect = document.getElementById('g-filter-utm');
+  if (utmSelect) {
+    const prevUtm = utmSelect.value || 'ALL';
+    const utmSet = new Set(allClicks.map((c) => c.utm_source || '(direto)'));
+    utmSelect.innerHTML = `<option value="ALL">Todas as Origens</option>`;
+    [...utmSet].sort().forEach((u) => {
+      const opt = document.createElement('option');
+      opt.value = u;
+      opt.textContent = u;
+      utmSelect.appendChild(opt);
+    });
+    if ([...utmSelect.options].some((o) => o.value === prevUtm)) {
+      utmSelect.value = prevUtm;
+    }
+  }
+
+  const treeFilter = (document.getElementById('g-filter-tree')?.value) || 'ALL';
+  const daysFilter = (document.getElementById('g-filter-days')?.value) || '7';
+  const utmFilter = (document.getElementById('g-filter-utm')?.value) || 'ALL';
+  const deviceFilter = (document.getElementById('g-filter-device')?.value) || 'ALL';
 
   const now = Date.now();
   const maxAgeMs = daysFilter === 'ALL' ? Infinity : Number(daysFilter) * 24 * 3600 * 1000;
 
   const filtered = allClicks.filter((c) => {
     if (treeFilter !== 'ALL' && c.tree_id !== treeFilter) return false;
+    if (utmFilter !== 'ALL' && (c.utm_source || '(direto)') !== utmFilter) return false;
+    if (deviceFilter !== 'ALL' && (c.device || 'Desktop') !== deviceFilter) return false;
     if (maxAgeMs !== Infinity && c.timestamp) {
       const t = new Date(c.timestamp).getTime();
       if (!Number.isNaN(t) && now - t > maxAgeMs) return false;
@@ -1260,26 +1360,39 @@ function renderDashboard() {
     return true;
   });
 
-  // Atualiza KPIs
-  document.getElementById('kpi-total-clicks').textContent = String(filtered.length);
-  document.getElementById('kpi-source-mode').textContent =
-    sheetsWebhookUrl && cloudClicksCache.length > 0 ? '☁️ Planilha Google ao vivo' : '⚡ Simulador / Dados locais';
+  const total = filtered.length;
+  const activeDaysSet = new Set(
+    filtered
+      .map((c) => (c.timestamp ? new Date(c.timestamp).toISOString().slice(0, 10) : null))
+      .filter(Boolean)
+  );
+  const avgPerDay = activeDaysSet.size > 0 ? (total / activeDaysSet.size).toFixed(1) : '0';
 
-  const treesSet = new Set(filtered.map((c) => c.tree_id));
-  document.getElementById('kpi-active-trees').textContent = String(treesSet.size);
-
+  let mobileCount = 0;
+  let desktopCount = 0;
   const utmCounts = {};
+  const treeCounts = {};
   const buttonStats = {};
 
   filtered.forEach((c) => {
+    const dev = String(c.device || 'Desktop').toLowerCase();
+    if (dev.includes('mob')) mobileCount += 1;
+    else desktopCount += 1;
+
     const utm = c.utm_source || '(direto)';
     utmCounts[utm] = (utmCounts[utm] || 0) + 1;
 
-    const key = `${c.tree_id}::${c.button_id || c.button_label}`;
+    const tId = c.tree_id || 'padrao';
+    if (!treeCounts[tId]) {
+      treeCounts[tId] = { id: tId, name: (treesMap[tId] && treesMap[tId].treeName) || c.tree_name || tId, count: 0 };
+    }
+    treeCounts[tId].count += 1;
+
+    const key = `${tId}::${c.button_id || c.button_label}`;
     if (!buttonStats[key]) {
       buttonStats[key] = {
-        treeId: c.tree_id,
-        treeName: c.tree_name || c.tree_id,
+        treeId: tId,
+        treeName: treeCounts[tId].name,
         buttonId: c.button_id || '—',
         buttonLabel: c.button_label || c.button_id || 'Botão',
         count: 0,
@@ -1295,36 +1408,322 @@ function renderDashboard() {
   });
 
   const sortedUtms = Object.entries(utmCounts).sort((a, b) => b[1] - a[1]);
-  document.getElementById('kpi-top-utm').textContent = sortedUtms.length > 0 ? `${sortedUtms[0][0]} (${sortedUtms[0][1]})` : '—';
-
+  const sortedTrees = Object.values(treeCounts).sort((a, b) => b.count - a.count);
   const sortedButtons = Object.values(buttonStats).sort((a, b) => b.count - a.count);
+  lastGlobalFilteredRows = sortedButtons;
+
+  const mobilePct = total > 0 ? Math.round((mobileCount / total) * 100) : 0;
+  const desktopPct = total > 0 ? 100 - mobilePct : 0;
+
+  // KPIs
+  document.getElementById('g-kpi-total').textContent = String(total);
+  document.getElementById('g-kpi-source').textContent =
+    sheetsWebhookUrl && cloudClicksCache.length > 0 ? '☁️ Planilha Google ao vivo' : '⚡ Dados locais';
+  document.getElementById('g-kpi-avg').textContent = String(avgPerDay);
+  document.getElementById('g-kpi-mobile-pct').textContent = `${mobilePct}%`;
+  document.getElementById('g-kpi-device-split').textContent = `${mobileCount} Mobile · ${desktopCount} Desktop`;
+
   if (sortedButtons.length > 0) {
-    document.getElementById('kpi-top-btn').textContent = sortedButtons[0].buttonLabel;
-    document.getElementById('kpi-top-btn-count').textContent = `${sortedButtons[0].count} cliques (${sortedButtons[0].treeId})`;
+    const share = Math.round((sortedButtons[0].count / Math.max(1, total)) * 100);
+    document.getElementById('g-kpi-top-btn').textContent = sortedButtons[0].buttonLabel;
+    document.getElementById('g-kpi-top-btn-share').textContent = `${sortedButtons[0].count} cliques (${share}% do total)`;
+  } else {
+    document.getElementById('g-kpi-top-btn').textContent = '—';
+    document.getElementById('g-kpi-top-btn-share').textContent = '0 cliques';
+  }
+
+  if (sortedUtms.length > 0) {
+    const utmShare = Math.round((sortedUtms[0][1] / Math.max(1, total)) * 100);
+    document.getElementById('g-kpi-top-utm').textContent = sortedUtms[0][0];
+    document.getElementById('g-kpi-top-utm-sub').textContent = `${sortedUtms[0][1]} cliques (${utmShare}%)`;
+  } else {
+    document.getElementById('g-kpi-top-utm').textContent = '—';
+    document.getElementById('g-kpi-top-utm-sub').textContent = 'sem dados no período';
+  }
+
+  // Insights Automáticos
+  const insightsEl = document.getElementById('g-insights-list');
+  if (total === 0) {
+    insightsEl.innerHTML = `<div class="insight-chip">Nenhum clique encontrado para os filtros selecionados. Tente ampliar o período para <strong>Todo o histórico</strong>.</div>`;
+  } else {
+    const chips = [];
+    if (sortedButtons[0]) {
+      const share = Math.round((sortedButtons[0].count / total) * 100);
+      chips.push(
+        `<div class="insight-chip">🏆 <strong>Destaque de Conversão:</strong> O botão <strong>${escapeHtml(sortedButtons[0].buttonLabel)}</strong> concentra <strong>${share}%</strong> de todos os cliques (${sortedButtons[0].count} de ${total}).</div>`
+      );
+    }
+    chips.push(
+      `<div class="insight-chip">📱 <strong>Perfil de Acesso:</strong> <strong>${mobilePct}%</strong> dos cliques vieram de celulares (Mobile). ${mobilePct >= 65 ? 'Priorize títulos curtos e CTAs acima da dobra no celular.' : 'Bom equilíbrio entre acesso Mobile e Desktop.'}</div>`
+    );
+    if (sortedUtms[0]) {
+      const uShare = Math.round((sortedUtms[0][1] / total) * 100);
+      chips.push(
+        `<div class="insight-chip">📣 <strong>Melhor Origem:</strong> O canal <strong>${escapeHtml(sortedUtms[0][0])}</strong> gerou <strong>${uShare}%</strong> dos cliques registrados neste filtro.</div>`
+      );
+    }
+    insightsEl.innerHTML = chips.join('');
+  }
+
+  // Tendência Diária (14 dias)
+  renderTrendChart(document.getElementById('g-trend-chart'), filtered, 14);
+
+  // Barra Mobile vs Desktop
+  document.getElementById('g-bar-mobile').style.width = `${total > 0 ? mobilePct : 50}%`;
+  document.getElementById('g-bar-desktop').style.width = `${total > 0 ? desktopPct : 50}%`;
+  document.getElementById('g-leg-mobile').textContent = `📱 Mobile: ${mobilePct}% (${mobileCount})`;
+  document.getElementById('g-leg-desktop').textContent = `💻 Desktop: ${desktopPct}% (${desktopCount})`;
+
+  // Barras de Origens (UTMs)
+  const utmBarsEl = document.getElementById('g-utm-bars');
+  const maxUtm = sortedUtms.length > 0 ? sortedUtms[0][1] : 1;
+  utmBarsEl.innerHTML =
+    sortedUtms.length === 0
+      ? `<div class="form-hint">Sem origens registradas neste filtro.</div>`
+      : sortedUtms
+          .slice(0, 5)
+          .map(([u, count]) => {
+            const pct = Math.max(6, Math.round((count / maxUtm) * 100));
+            const share = Math.round((count / Math.max(1, total)) * 100);
+            return `
+              <div class="bar-row">
+                <div class="bar-row-meta">
+                  <span>${escapeHtml(u)}</span>
+                  <span style="color: var(--brand-color);">${count} (${share}%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: ${pct}%;"></div></div>
+              </div>
+            `;
+          })
+          .join('');
+
+  // Ranking de Páginas de Links
+  const treesBarsEl = document.getElementById('g-trees-bars');
+  const maxTree = sortedTrees.length > 0 ? sortedTrees[0].count : 1;
+  treesBarsEl.innerHTML =
+    sortedTrees.length === 0
+      ? `<div class="form-hint">Sem cliques registrados nas páginas.</div>`
+      : sortedTrees
+          .slice(0, 8)
+          .map((item) => {
+            const pct = Math.max(6, Math.round((item.count / maxTree) * 100));
+            const share = Math.round((item.count / Math.max(1, total)) * 100);
+            return `
+              <div class="bar-row">
+                <div class="bar-row-meta">
+                  <span>${escapeHtml(item.name)} <small style="color: var(--text-muted);">(${escapeHtml(item.id)})</small></span>
+                  <span style="color: var(--success);">${item.count} (${share}%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: ${pct}%;"></div></div>
+              </div>
+            `;
+          })
+          .join('');
+
+  // Top Botões
+  const btnsBarsEl = document.getElementById('g-buttons-bars');
+  const maxBtn = sortedButtons.length > 0 ? sortedButtons[0].count : 1;
+  btnsBarsEl.innerHTML =
+    sortedButtons.length === 0
+      ? `<div class="form-hint">Nenhum clique encontrado para este filtro.</div>`
+      : sortedButtons
+          .slice(0, 8)
+          .map((item) => {
+            const pct = Math.max(6, Math.round((item.count / maxBtn) * 100));
+            const share = Math.round((item.count / Math.max(1, total)) * 100);
+            return `
+              <div class="bar-row">
+                <div class="bar-row-meta">
+                  <span>${escapeHtml(item.buttonLabel)} <small style="color: var(--text-muted);">[${escapeHtml(item.treeId)}]</small></span>
+                  <span style="color: var(--success);">${item.count} (${share}%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: ${pct}%;"></div></div>
+              </div>
+            `;
+          })
+          .join('');
+
+  // Tabela Detalhada Global
+  const tbody = document.getElementById('g-table-body');
+  if (sortedButtons.length === 0) {
+    tbody.innerHTML = `<tr><th scope="row">Sem registros</th><td colspan="5">Nenhum clique registrado para os filtros selecionados.</td></tr>`;
+  } else {
+    tbody.innerHTML = sortedButtons
+      .map((item) => {
+        const topUtmEntry = Object.entries(item.utms).sort((a, b) => b[1] - a[1])[0];
+        const topUtmStr = topUtmEntry ? `${topUtmEntry[0]} (${topUtmEntry[1]})` : '(direto)';
+        return `
+          <tr>
+            <th scope="row">${escapeHtml(item.buttonLabel)}</th>
+            <td><code>${escapeHtml(item.treeId)}</code></td>
+            <td><code>${escapeHtml(item.buttonId)}</code></td>
+            <td>${escapeHtml(topUtmStr)}</td>
+            <td>${escapeHtml(formatDateBr(item.lastClick))}</td>
+            <td><strong style="color: var(--success);">${item.count}</strong></td>
+          </tr>
+        `;
+      })
+      .join('');
+  }
+}
+
+function exportGlobalDashboardCsv() {
+  if (!lastGlobalFilteredRows || lastGlobalFilteredRows.length === 0) {
+    alert('Não há dados no filtro atual para exportar.');
+    return;
+  }
+  const header = ['Botao', 'Pagina_Links', 'ID_Botao', 'Principal_UTM', 'Ultimo_Clique', 'Total_Cliques'];
+  const rows = lastGlobalFilteredRows.map((item) => {
+    const topUtm = Object.entries(item.utms).sort((a, b) => b[1] - a[1])[0]?.[0] || '(direto)';
+    return [
+      item.buttonLabel,
+      item.treeId,
+      item.buttonId,
+      topUtm,
+      formatDateBr(item.lastClick),
+      item.count
+    ]
+      .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
+      .join(';');
+  });
+
+  const csvContent = '\uFEFF' + [header.join(';'), ...rows].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `relatorio-cliques-links-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* =========================================================================
+   DASHBOARD INDIVIDUAL DA PÁGINA ABERTA NO EDITOR (ABA 5)
+   ========================================================================= */
+
+function renderDashboard() {
+  const allClicks = getAllClicksData();
+  const daysFilter = (document.getElementById('dash-filter-days')?.value) || 'ALL';
+  const currentId = state?.treeId || '';
+
+  const treeDashLabel = document.getElementById('tree-dash-id-label');
+  if (treeDashLabel) treeDashLabel.textContent = currentId;
+
+  const now = Date.now();
+  const maxAgeMs = daysFilter === 'ALL' ? Infinity : Number(daysFilter) * 24 * 3600 * 1000;
+
+  const filtered = allClicks.filter((c) => {
+    if (c.tree_id !== currentId) return false;
+    if (maxAgeMs !== Infinity && c.timestamp) {
+      const t = new Date(c.timestamp).getTime();
+      if (!Number.isNaN(t) && now - t > maxAgeMs) return false;
+    }
+    return true;
+  });
+
+  const total = filtered.length;
+  let mobileCount = 0;
+  let desktopCount = 0;
+  const utmCounts = {};
+  const buttonCountsById = {};
+
+  // Inicializa todos os botões configurados na página (para identificar botões com 0 cliques!)
+  (state.links || []).forEach((l) => {
+    buttonCountsById[l.id] = {
+      id: l.id,
+      label: l.gtmLabel || l.title || l.id,
+      count: 0,
+      utms: {}
+    };
+  });
+
+  filtered.forEach((c) => {
+    const dev = String(c.device || 'Desktop').toLowerCase();
+    if (dev.includes('mob')) mobileCount += 1;
+    else desktopCount += 1;
+
+    const utm = c.utm_source || '(direto)';
+    utmCounts[utm] = (utmCounts[utm] || 0) + 1;
+
+    const bKey = c.button_id || c.button_label || 'botao';
+    if (!buttonCountsById[bKey]) {
+      buttonCountsById[bKey] = {
+        id: bKey,
+        label: c.button_label || bKey,
+        count: 0,
+        utms: {}
+      };
+    }
+    buttonCountsById[bKey].count += 1;
+    buttonCountsById[bKey].utms[utm] = (buttonCountsById[bKey].utms[utm] || 0) + 1;
+  });
+
+  const sortedUtms = Object.entries(utmCounts).sort((a, b) => b[1] - a[1]);
+  const sortedButtons = Object.values(buttonCountsById).sort((a, b) => b.count - a.count);
+  const mobilePct = total > 0 ? Math.round((mobileCount / total) * 100) : 0;
+
+  // KPIs Individuais
+  document.getElementById('kpi-total-clicks').textContent = String(total);
+  document.getElementById('kpi-source-mode').textContent =
+    sheetsWebhookUrl && cloudClicksCache.length > 0 ? '☁️ Planilha ao vivo' : '⚡ Dados locais';
+  document.getElementById('kpi-tree-mobile').textContent = `${mobilePct}%`;
+  document.getElementById('kpi-tree-devices').textContent = `${mobileCount} Mobile · ${desktopCount} Desktop`;
+  document.getElementById('kpi-top-utm').textContent = sortedUtms.length > 0 ? sortedUtms[0][0] : '—';
+
+  const topBtn = sortedButtons.find((b) => b.count > 0);
+  if (topBtn) {
+    const share = Math.round((topBtn.count / Math.max(1, total)) * 100);
+    document.getElementById('kpi-top-btn').textContent = topBtn.label;
+    document.getElementById('kpi-top-btn-count').textContent = `${topBtn.count} cliques (${share}%)`;
   } else {
     document.getElementById('kpi-top-btn').textContent = '—';
     document.getElementById('kpi-top-btn-count').textContent = '0 cliques';
   }
 
-  // Renderiza Gráfico de Barras
-  const barsContainer = document.getElementById('dashboard-bars-container');
-  const maxCount = sortedButtons.length > 0 ? sortedButtons[0].count : 1;
+  // Insights Individuais desta Página
+  const treeInsightsEl = document.getElementById('tree-insights-list');
+  if (treeInsightsEl) {
+    const zeroClickBtns = sortedButtons.filter((b) => b.count === 0);
+    const chips = [];
+    if (topBtn) {
+      const share = Math.round((topBtn.count / Math.max(1, total)) * 100);
+      chips.push(
+        `<div class="insight-chip">⭐ <strong>Líder desta página:</strong> <strong>${escapeHtml(topBtn.label)}</strong> gera <strong>${share}%</strong> dos cliques daqui.</div>`
+      );
+    }
+    if (zeroClickBtns.length > 0) {
+      chips.push(
+        `<div class="insight-chip" style="border-left-color: var(--warning);">⚠️ <strong>Oportunidade:</strong> ${zeroClickBtns.length} ${zeroClickBtns.length === 1 ? 'botão ainda não recebeu' : 'botões ainda não receberam'} cliques neste período (${escapeHtml(zeroClickBtns.map((b) => b.label).slice(0, 2).join(', '))}).</div>`
+      );
+    }
+    if (chips.length === 0) {
+      chips.push(`<div class="insight-chip">Todos os botões desta página estão recebendo cliques! Clique em <strong>🧪 Simular Clique</strong> para testar novos eventos.</div>`);
+    }
+    treeInsightsEl.innerHTML = chips.join('');
+  }
 
+  // Tendência Diária desta Página (10 dias)
+  renderTrendChart(document.getElementById('tree-trend-chart'), filtered, 10);
+
+  // Barras de Desempenho de todos os botões desta página
+  const barsContainer = document.getElementById('dashboard-bars-container');
+  const maxCount = Math.max(1, sortedButtons[0]?.count || 1);
   if (sortedButtons.length === 0) {
-    barsContainer.innerHTML = `<div class="form-hint">Nenhum clique encontrado para este filtro. Clique em "🧪 Simular Clique Teste" acima ou em um botão do Preview!</div>`;
+    barsContainer.innerHTML = `<div class="form-hint">Adicione botões na Aba 2 para acompanhar o desempenho.</div>`;
   } else {
     barsContainer.innerHTML = sortedButtons
-      .slice(0, 8)
       .map((item) => {
-        const pct = Math.max(6, Math.round((item.count / maxCount) * 100));
+        const pct = item.count === 0 ? 2 : Math.max(6, Math.round((item.count / maxCount) * 100));
+        const share = total > 0 ? Math.round((item.count / total) * 100) : 0;
+        const topU = Object.entries(item.utms).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
         return `
           <div class="bar-row">
             <div class="bar-row-meta">
-              <span>${escapeHtml(item.buttonLabel)} <small style="color:#94a3b8;">[${escapeHtml(item.treeId)}]</small></span>
-              <span style="color:#34d399;">${item.count} cliques</span>
+              <span>${escapeHtml(item.label)} ${topU ? `<small style="color: var(--text-muted);">· ${escapeHtml(topU)}</small>` : ''}</span>
+              <span style="color: ${item.count > 0 ? 'var(--success)' : 'var(--text-muted)'};">${item.count} cliques (${share}%)</span>
             </div>
             <div class="bar-track">
-              <div class="bar-fill" style="width: ${pct}%;"></div>
+              <div class="bar-fill" style="width: ${pct}%; opacity: ${item.count === 0 ? '0.2' : '1'};"></div>
             </div>
           </div>
         `;
@@ -1332,31 +1731,24 @@ function renderDashboard() {
       .join('');
   }
 
-  // Renderiza Tabela Responsiva
-  const tbody = document.getElementById('dashboard-table-body');
-  if (sortedButtons.length === 0) {
-    tbody.innerHTML = `<tr><th scope="row">Sem registros</th><td colspan="5">Nenhum clique registrado no período selecionado.</td></tr>`;
-  } else {
-    tbody.innerHTML = sortedButtons
-      .map((item) => {
-        const topUtmEntry = Object.entries(item.utms).sort((a, b) => b[1] - a[1])[0];
-        const topUtmStr = topUtmEntry ? `${topUtmEntry[0]} (${topUtmEntry[1]})` : '(direto)';
-        const dateFormatted = item.lastClick
-          ? new Date(item.lastClick).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-          : '—';
-
-        return `
-          <tr>
-            <th scope="row">${escapeHtml(item.buttonLabel)}</th>
-            <td><code>${escapeHtml(item.treeId)}</code></td>
-            <td><code>${escapeHtml(item.buttonId)}</code></td>
-            <td>${escapeHtml(topUtmStr)}</td>
-            <td>${escapeHtml(dateFormatted)}</td>
-            <td><strong style="color:#34d399;">${item.count}</strong></td>
-          </tr>
-        `;
-      })
-      .join('');
+  // Feed dos Últimos 10 Cliques desta Página
+  const feedEl = document.getElementById('tree-recent-feed');
+  if (feedEl) {
+    const recent = [...filtered].reverse().slice(0, 10);
+    if (recent.length === 0) {
+      feedEl.innerHTML = `<div class="form-hint">Nenhum clique recente registrado nesta página.</div>`;
+    } else {
+      feedEl.innerHTML = recent
+        .map(
+          (c) => `
+            <div class="recent-feed-item">
+              <span><strong>${escapeHtml(c.button_label || c.button_id || 'Botão')}</strong> <small style="color: var(--text-muted);">via ${escapeHtml(c.utm_source || '(direto)')}</small></span>
+              <span style="color: var(--text-muted);">${escapeHtml(c.device || 'Desktop')} · ${escapeHtml(formatDateBr(c.timestamp))}</span>
+            </div>
+          `
+        )
+        .join('');
+    }
   }
 }
 
@@ -1759,10 +2151,9 @@ function initEvents() {
     });
   }
   document.getElementById('btn-back-home').addEventListener('click', showHomeView);
+  document.getElementById('btn-go-global-dash').addEventListener('click', showGlobalDashboardView);
   document.getElementById('btn-home-new-tree').addEventListener('click', createNewTree);
-  document.getElementById('btn-home-dashboard').addEventListener('click', () => {
-    openTreeInEditor(activeTreeId || Object.keys(treesMap)[0], 'tab-dashboard');
-  });
+  document.getElementById('btn-home-dashboard').addEventListener('click', showGlobalDashboardView);
 
   document.getElementById('home-search-input').addEventListener('input', renderHomeView);
 
@@ -1808,6 +2199,7 @@ function initEvents() {
       syncFormInputsFromState();
       renderLinksEditor();
       updatePreviewAndExport();
+      renderDashboard();
     }
   });
 
@@ -1837,7 +2229,7 @@ function initEvents() {
     saveCurrentTreeToSheets();
   });
 
-  // Dashboard & Planilha Google
+  // Dashboard Geral Externo & Dashboard Individual
   document.getElementById('btn-connect-sheets').addEventListener('click', () => {
     syncWithGoogleSheets(true);
   });
@@ -1846,7 +2238,17 @@ function initEvents() {
     syncWithGoogleSheets(false);
   });
 
-  document.getElementById('dash-filter-tree').addEventListener('change', renderDashboard);
+  document.getElementById('btn-refresh-global-dash').addEventListener('click', () => {
+    syncWithGoogleSheets(false);
+  });
+
+  document.getElementById('btn-export-csv').addEventListener('click', exportGlobalDashboardCsv);
+
+  ['g-filter-tree', 'g-filter-days', 'g-filter-utm', 'g-filter-device'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', renderGlobalDashboard);
+  });
+
   document.getElementById('dash-filter-days').addEventListener('change', renderDashboard);
 
   document.getElementById('btn-test-click-cloud').addEventListener('click', async () => {
@@ -2498,6 +2900,7 @@ syncFormInputsFromState();
 renderLinksEditor();
 updatePreviewAndExport();
 renderDashboard();
+renderGlobalDashboard();
 initEvents();
 loadRepoTreesFolder();
 loadAppsScriptPreviewCode();
