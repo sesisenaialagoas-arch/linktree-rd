@@ -13,7 +13,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>RD Links Studio — SESI SENAI</title>
-  <link rel="stylesheet" href="styles.css?v=20261207-2" />
+  <link rel="stylesheet" href="styles.css?v=20261207-3" />
 </head>
 <body>
   <!-- Tela de Bloqueio / Login Seguro (Seguindo autofill-sign-in-form) -->
@@ -67,6 +67,9 @@
     </div>
 
     <div class="header-actions">
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-go-home" title="Voltar para a tela inicial com todas as páginas de Links">
+        🏠 Minhas Páginas
+      </button>
       <span id="sheets-status-badge" class="cloud-badge disconnected" title="Status da conexão com a Planilha Google">
         ⚡ Planilha: Não configurada
       </span>
@@ -96,9 +99,47 @@
     </div>
   </header>
 
+  <!-- PÁGINA INICIAL — GALERIA DE PÁGINAS DE LINKS -->
+  <section id="home-view" class="home-view" aria-label="Página Inicial — Minhas Páginas de Links">
+    <div class="home-hero">
+      <div>
+        <h2 class="balanced-heading">Minhas Páginas de Links</h2>
+        <p class="pretty-text">Gerencie, edite, duplique ou exclua suas páginas de links publicadas no RD Station.</p>
+      </div>
+      <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+        <button type="button" class="btn btn-secondary" id="btn-home-dashboard">
+          📊 Ver Dashboard Geral
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-home-new-tree">
+          + Nova Página de Links
+        </button>
+      </div>
+    </div>
+
+    <div class="home-toolbar">
+      <input
+        type="text"
+        id="home-search-input"
+        class="home-search-input"
+        placeholder="🔍 Buscar por nome ou ID..."
+        aria-label="Buscar páginas de links"
+      />
+      <span id="home-count-label" class="form-hint" style="font-size: 0.82rem; font-weight: 600;"></span>
+    </div>
+
+    <div id="home-cards-grid" class="home-cards-grid">
+      <!-- Cards renderizados dinamicamente em app.js -->
+    </div>
+  </section>
+
+  <!-- EDITOR COMPLETO (EXIBIDO AO ABRIR/EDITAR UMA PÁGINA) -->
+  <div id="editor-shell" class="editor-shell" hidden>
   <!-- Barra de Gerenciamento de Múltiplas Páginas de Links (Pasta /trees + Google Sheets) -->
   <div class="tree-switcher-bar" role="region" aria-label="Gerenciador de Páginas de Links">
     <div class="tree-selector-group">
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-back-home" title="Voltar para a listagem inicial">
+        ← Voltar
+      </button>
       <label for="select-active-tree">🔗 Links Ativo:</label>
       <select id="select-active-tree" aria-label="Selecionar página de links"></select>
       <button type="button" class="btn btn-secondary btn-sm" id="btn-new-tree" title="Criar uma nova página de links do zero">
@@ -107,10 +148,13 @@
     </div>
 
     <div class="tree-meta-inputs">
-      <input type="text" id="input-tree-id" placeholder="id-da-arvore" title="ID único (Slug) usado no Dashboard e nome do arquivo .json" aria-label="ID da Árvore (Slug)" />
-      <input type="text" id="input-tree-name" placeholder="Nome da Árvore" title="Nome amigável desta árvore de links" aria-label="Nome da Árvore" />
-      <button type="button" class="btn btn-success btn-sm" id="btn-save-cloud" title="Salva o JSON desta árvore direto na aba Trees da sua Planilha Google">
+      <input type="text" id="input-tree-id" placeholder="id-da-pagina" title="ID único (Slug) usado no Dashboard e no código automático" aria-label="ID da Página (Slug)" />
+      <input type="text" id="input-tree-name" placeholder="Nome da Página" title="Nome amigável desta página de links" aria-label="Nome da Página" />
+      <button type="button" class="btn btn-success btn-sm" id="btn-save-cloud" title="Salva o JSON desta página direto na aba Trees da sua Planilha Google">
         ☁️ Salvar na Planilha
+      </button>
+      <button type="button" class="btn btn-danger btn-sm" id="btn-delete-current-tree" title="Apagar esta página de links">
+        🗑️ Apagar
       </button>
     </div>
   </div>
@@ -611,7 +655,8 @@
       </div>
     </aside>
   </main>
+  </div>
 
-  <script src="app.js?v=20261207-2"></script>
+  <script src="app.js?v=20261207-3"></script>
 </body>
 </html>

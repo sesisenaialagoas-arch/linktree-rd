@@ -139,6 +139,7 @@ const STORAGE_KEY_TREES = 'rd_linktree_all_trees_v2';
 const STORAGE_KEY_ACTIVE = 'rd_linktree_active_id_v2';
 const STORAGE_KEY_SHEETS = 'rd_linktree_sheets_url_v2';
 const STORAGE_KEY_LOCAL_CLICKS = 'rd_linktree_local_clicks_v2';
+const STORAGE_KEY_DELETED_IDS = 'rd_links_deleted_ids_v1';
 const SESSION_KEY_AUTH = 'rd_linktree_session_key_v2';
 
 // Modelos iniciais embutidos (também presentes na pasta /trees/ do repositório)
@@ -278,31 +279,74 @@ const BUILTIN_TREES = {
   }
 };
 
+function getDeletedIds() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_DELETED_IDS);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function addDeletedId(id) {
+  const list = getDeletedIds();
+  if (!list.includes(id)) {
+    list.push(id);
+    try {
+      localStorage.setItem(STORAGE_KEY_DELETED_IDS, JSON.stringify(list));
+    } catch {}
+  }
+}
+
+function removeDeletedId(id) {
+  const list = getDeletedIds().filter((item) => item !== id);
+  try {
+    localStorage.setItem(STORAGE_KEY_DELETED_IDS, JSON.stringify(list));
+  } catch {}
+}
+
 let treesMap = loadLocalTreesMap();
-let activeTreeId = localStorage.getItem(STORAGE_KEY_ACTIVE) || 'institucional-principal';
-if (!treesMap[activeTreeId]) activeTreeId = Object.keys(treesMap)[0];
-let state = treesMap[activeTreeId];
+let activeTreeId = localStorage.getItem(STORAGE_KEY_ACTIVE) || Object.keys(treesMap)[0] || '';
+if (!treesMap[activeTreeId]) activeTreeId = Object.keys(treesMap)[0] || '';
+let state = treesMap[activeTreeId] || JSON.parse(JSON.stringify(BUILTIN_TREES['institucional-principal']));
 
 let sheetsWebhookUrl = localStorage.getItem(STORAGE_KEY_SHEETS) || DEFAULT_SHEETS_WEBHOOK_URL;
 let sessionAppKey = sessionStorage.getItem(SESSION_KEY_AUTH) || '';
 let cloudClicksCache = [];
+let currentView = 'home';
 
 function loadLocalTreesMap() {
+  const deleted = new Set(getDeletedIds());
   try {
     const raw = localStorage.getItem(STORAGE_KEY_TREES);
-    if (!raw) return JSON.parse(JSON.stringify(BUILTIN_TREES));
+    if (!raw) {
+      const initial = JSON.parse(JSON.stringify(BUILTIN_TREES));
+      Object.keys(initial).forEach((k) => {
+        if (deleted.has(k)) delete initial[k];
+      });
+      return initial;
+    }
     const parsed = JSON.parse(raw);
-    return { ...JSON.parse(JSON.stringify(BUILTIN_TREES)), ...parsed };
+    Object.keys(parsed).forEach((k) => {
+      if (deleted.has(k)) delete parsed[k];
+    });
+    return parsed;
   } catch {
-    return JSON.parse(JSON.stringify(BUILTIN_TREES));
+    return {};
   }
 }
 
 function saveAllTreesLocally() {
   try {
-    treesMap[state.treeId] = state;
+    if (state && state.treeId && treesMap[state.treeId]) {
+      state.updatedAt = new Date().toISOString();
+      if (!state.createdAt) state.createdAt = state.updatedAt;
+      treesMap[state.treeId] = state;
+    }
     localStorage.setItem(STORAGE_KEY_TREES, JSON.stringify(treesMap));
-    localStorage.setItem(STORAGE_KEY_ACTIVE, state.treeId);
+    if (state && state.treeId) {
+      localStorage.setItem(STORAGE_KEY_ACTIVE, state.treeId);
+    }
   } catch {}
 }
 
@@ -468,14 +512,17 @@ async function syncWithGoogleSheets(showFeedback = false) {
     }
 
     if (data && data.ok) {
+      const deleted = new Set(getDeletedIds());
       // Mescla árvores vindas da aba Trees da Planilha Google
       if (Array.isArray(data.trees)) {
         data.trees.forEach((row) => {
-          if (row.id && row.data) {
+          if (row.id && row.data && !deleted.has(row.id)) {
             treesMap[row.id] = {
               ...row.data,
               treeId: row.id,
               treeName: row.name || row.data.treeName || row.id,
+              createdAt: row.data.createdAt || row.updatedAt || '',
+              updatedAt: row.updatedAt || row.data.updatedAt || '',
               source: 'sheets'
             };
           }
@@ -486,12 +533,18 @@ async function syncWithGoogleSheets(showFeedback = false) {
         cloudClicksCache = data.clicks;
       }
 
+      if (!treesMap[activeTreeId]) {
+        activeTreeId = Object.keys(treesMap)[0] || '';
+      }
+      if (treesMap[activeTreeId]) {
+        state = treesMap[activeTreeId];
+      }
       saveAllTreesLocally();
-      if (treesMap[activeTreeId]) state = treesMap[activeTreeId];
 
       badge.className = 'cloud-badge connected';
       badge.textContent = `☁️ Planilha Conectada (${cloudClicksCache.length} cliques)`;
 
+      renderHomeView();
       renderTreeSwitcher();
       syncFormInputsFromState();
       renderLinksEditor();
@@ -526,6 +579,12 @@ async function saveCurrentTreeToSheets() {
   btn.textContent = '⏳ Salvando...';
 
   try {
+    const nowIso = new Date().toISOString();
+    if (!state.createdAt) state.createdAt = nowIso;
+    state.updatedAt = nowIso;
+    state.source = 'sheets';
+    removeDeletedId(state.treeId);
+
     const payload = {
       action: 'save_tree',
       app_key: sessionAppKey,
@@ -560,6 +619,252 @@ async function saveCurrentTreeToSheets() {
     btn.textContent = originalText;
     alert('Erro ao salvar na Planilha Google. Verifique a URL configurada na aba 5.');
   }
+}
+
+async function deleteTreeById(treeId) {
+  const target = treesMap[treeId];
+  if (!target) return;
+
+  const confirmed = confirm(
+    `Tem certeza que deseja apagar permanentemente "${target.treeName}" (${treeId})?\n\nEla será removida da lista local e da aba Trees da Planilha Google.`
+  );
+  if (!confirmed) return;
+
+  // Remove localmente e bloqueia reinjeção de modelos antigos
+  delete treesMap[treeId];
+  addDeletedId(treeId);
+  try {
+    localStorage.setItem(STORAGE_KEY_TREES, JSON.stringify(treesMap));
+  } catch {}
+
+  // Remove também na Planilha Google (se conectada)
+  if (sheetsWebhookUrl && sessionAppKey) {
+    try {
+      const res = await fetch(sheetsWebhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'delete_tree',
+          app_key: sessionAppKey,
+          tree_id: treeId
+        })
+      });
+      const data = await res.json();
+      if (data && data.error && String(data.error).includes('desconhecida')) {
+        alert(
+          'A página foi removida da tela! Para que o botão Apagar também exclua a linha automaticamente da Planilha Google, atualize o código do Apps Script (Aba 5 > Copiar Script da Planilha) na sua planilha.'
+        );
+      }
+    } catch {}
+  }
+
+  const remainingIds = Object.keys(treesMap);
+  if (activeTreeId === treeId) {
+    activeTreeId = remainingIds[0] || '';
+    if (activeTreeId) {
+      state = treesMap[activeTreeId];
+    }
+  }
+
+  renderHomeView();
+  renderTreeSwitcher();
+  if (activeTreeId) {
+    syncFormInputsFromState();
+    renderLinksEditor();
+    updatePreviewAndExport();
+  }
+  renderDashboard();
+
+  if (currentView === 'editor') {
+    showHomeView();
+  }
+}
+
+function formatDateBr(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+function showHomeView() {
+  currentView = 'home';
+  const homeEl = document.getElementById('home-view');
+  const editorEl = document.getElementById('editor-shell');
+  if (homeEl) homeEl.hidden = false;
+  if (editorEl) editorEl.hidden = true;
+  renderHomeView();
+}
+
+function openTreeInEditor(treeId, initialTab = 'tab-brand') {
+  if (treeId && treesMap[treeId]) {
+    activeTreeId = treeId;
+    state = treesMap[treeId];
+  }
+  currentView = 'editor';
+  const homeEl = document.getElementById('home-view');
+  const editorEl = document.getElementById('editor-shell');
+  if (homeEl) homeEl.hidden = true;
+  if (editorEl) editorEl.hidden = false;
+
+  renderTreeSwitcher();
+  syncFormInputsFromState();
+  renderLinksEditor();
+  updatePreviewAndExport();
+
+  const tabBtn = document.querySelector(`.tab-btn[data-tab="${initialTab}"]`);
+  if (tabBtn) tabBtn.click();
+}
+
+function createNewTree() {
+  const namePrompt = prompt('Qual o nome da nova página de Links? (Ex: Campanha Black Friday)');
+  if (!namePrompt || !namePrompt.trim()) return;
+  const newId = slugify(namePrompt) || `links-${Date.now()}`;
+  const nowIso = new Date().toISOString();
+  const clone = JSON.parse(JSON.stringify(BUILTIN_TREES['institucional-principal']));
+  clone.treeId = newId;
+  clone.treeName = namePrompt.trim();
+  clone.source = 'local';
+  clone.createdAt = nowIso;
+  clone.updatedAt = nowIso;
+  clone.brand.title = namePrompt.trim();
+  removeDeletedId(newId);
+  treesMap[newId] = clone;
+  saveAllTreesLocally();
+  openTreeInEditor(newId, 'tab-brand');
+}
+
+function duplicateTreeById(treeId) {
+  const orig = treesMap[treeId];
+  if (!orig) return;
+  const newName = prompt('Nome para a cópia:', `${orig.treeName} (Cópia)`);
+  if (!newName || !newName.trim()) return;
+  const newId = slugify(newName) || `${treeId}-copia-${Date.now()}`;
+  const nowIso = new Date().toISOString();
+  const clone = JSON.parse(JSON.stringify(orig));
+  clone.treeId = newId;
+  clone.treeName = newName.trim();
+  clone.source = 'local';
+  clone.createdAt = nowIso;
+  clone.updatedAt = nowIso;
+  removeDeletedId(newId);
+  treesMap[newId] = clone;
+  saveAllTreesLocally();
+  renderHomeView();
+  openTreeInEditor(newId, 'tab-brand');
+}
+
+function renderHomeView() {
+  const grid = document.getElementById('home-cards-grid');
+  const countLabel = document.getElementById('home-count-label');
+  const searchInput = document.getElementById('home-search-input');
+  if (!grid) return;
+
+  const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+  const allClicks = sheetsWebhookUrl && cloudClicksCache.length > 0 ? cloudClicksCache : getLocalClicks();
+  const clicksByTree = {};
+  allClicks.forEach((c) => {
+    const id = c.tree_id || '';
+    clicksByTree[id] = (clicksByTree[id] || 0) + 1;
+  });
+
+  const allTrees = Object.values(treesMap).sort((a, b) => {
+    const ta = new Date(a.updatedAt || a.createdAt || 0).getTime();
+    const tb = new Date(b.updatedAt || b.createdAt || 0).getTime();
+    return tb - ta;
+  });
+
+  const filtered = allTrees.filter((t) => {
+    if (!query) return true;
+    return (
+      String(t.treeName || '').toLowerCase().includes(query) ||
+      String(t.treeId || '').toLowerCase().includes(query)
+    );
+  });
+
+  if (countLabel) {
+    countLabel.textContent =
+      filtered.length === 1
+        ? '1 página de links encontrada'
+        : `${filtered.length} páginas de links encontradas`;
+  }
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `
+      <div class="home-empty-state">
+        <div style="font-size: 2rem;" aria-hidden="true">🔗</div>
+        <h3 style="color: var(--text-main);">Nenhuma página de links por aqui</h3>
+        <p class="pretty-text">Crie sua primeira página de links para gerar o código automático do RD Station.</p>
+        <button type="button" class="btn btn-primary" data-home-create>+ Nova Página de Links</button>
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = filtered
+    .map((tree) => {
+      const linksCount = Array.isArray(tree.links) ? tree.links.length : 0;
+      const totalClicks = clicksByTree[tree.treeId] || 0;
+      const bgSwatch = (tree.design && tree.design.bgColor) || '#0071e3';
+      const logoUrl = tree.brand && (tree.brand.logoUrl || tree.brand.bannerUrl);
+      const initials = String(tree.treeName || tree.treeId || 'L').slice(0, 2).toUpperCase();
+      const sourceBadge =
+        tree.source === 'sheets'
+          ? '<span class="cloud-badge connected" style="padding:0.12rem 0.48rem;font-size:0.68rem;">☁️ Nuvem</span>'
+          : '<span class="cloud-badge disconnected" style="padding:0.12rem 0.48rem;font-size:0.68rem;">💻 Local</span>';
+
+      return `
+        <article class="link-page-card">
+          <div class="link-page-card-top">
+            <div class="link-page-avatar" style="background: ${escapeHtml(bgSwatch)};">
+              ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="" />` : escapeHtml(initials)}
+            </div>
+            <div class="link-page-title-wrap">
+              <h3 title="${escapeHtml(tree.treeName)}">${escapeHtml(tree.treeName || tree.treeId)}</h3>
+              <div class="link-page-slug">
+                <span>${escapeHtml(tree.treeId)}</span>
+                ${sourceBadge}
+              </div>
+            </div>
+          </div>
+
+          <div class="link-page-meta">
+            <div class="link-page-meta-item">
+              <span>Criado em</span>
+              <strong>${escapeHtml(formatDateBr(tree.createdAt))}</strong>
+            </div>
+            <div class="link-page-meta-item">
+              <span>Última edição</span>
+              <strong>${escapeHtml(formatDateBr(tree.updatedAt))}</strong>
+            </div>
+            <div class="link-page-meta-item">
+              <span>Botões ativos</span>
+              <strong>${linksCount} ${linksCount === 1 ? 'link' : 'links'}</strong>
+            </div>
+            <div class="link-page-meta-item">
+              <span>Cliques registrados</span>
+              <strong style="color: var(--success);">${totalClicks}</strong>
+            </div>
+          </div>
+
+          <div class="link-page-actions">
+            <button type="button" class="btn btn-primary btn-sm btn-edit-main" data-home-edit="${escapeHtml(tree.treeId)}">
+              ✏️ Abrir &amp; Editar
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" data-home-code="${escapeHtml(tree.treeId)}" title="Ver código automático para o RD Station">
+              ⚡ Código
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" data-home-dup="${escapeHtml(tree.treeId)}" title="Duplicar esta página">
+              ⧉
+            </button>
+            <button type="button" class="btn btn-danger btn-sm" data-home-del="${escapeHtml(tree.treeId)}" title="Apagar esta página permanentemente">
+              🗑️
+            </button>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
 }
 
 /* =========================================================================
@@ -1433,11 +1738,57 @@ function initEvents() {
   });
 
   document.getElementById('btn-go-code').addEventListener('click', () => {
-    const exportTabBtn = document.querySelector('.tab-btn[data-tab="tab-export"]');
-    if (exportTabBtn) exportTabBtn.click();
+    if (currentView === 'home') {
+      openTreeInEditor(activeTreeId || Object.keys(treesMap)[0], 'tab-export');
+    } else {
+      const exportTabBtn = document.querySelector('.tab-btn[data-tab="tab-export"]');
+      if (exportTabBtn) exportTabBtn.click();
+    }
   });
 
-  // Gerenciador Multi-Linktree (Topo)
+  // Navegação Página Inicial <-> Editor
+  document.getElementById('btn-go-home').addEventListener('click', showHomeView);
+  document.getElementById('btn-back-home').addEventListener('click', showHomeView);
+  document.getElementById('btn-home-new-tree').addEventListener('click', createNewTree);
+  document.getElementById('btn-home-dashboard').addEventListener('click', () => {
+    openTreeInEditor(activeTreeId || Object.keys(treesMap)[0], 'tab-dashboard');
+  });
+
+  document.getElementById('home-search-input').addEventListener('input', renderHomeView);
+
+  document.getElementById('home-cards-grid').addEventListener('click', (e) => {
+    const editBtn = e.target.closest('[data-home-edit]');
+    if (editBtn) {
+      openTreeInEditor(editBtn.dataset.homeEdit, 'tab-brand');
+      return;
+    }
+    const codeBtn = e.target.closest('[data-home-code]');
+    if (codeBtn) {
+      openTreeInEditor(codeBtn.dataset.homeCode, 'tab-export');
+      return;
+    }
+    const dupBtn = e.target.closest('[data-home-dup]');
+    if (dupBtn) {
+      duplicateTreeById(dupBtn.dataset.homeDup);
+      return;
+    }
+    const delBtn = e.target.closest('[data-home-del]');
+    if (delBtn) {
+      deleteTreeById(delBtn.dataset.homeDel);
+      return;
+    }
+    if (e.target.closest('[data-home-create]')) {
+      createNewTree();
+    }
+  });
+
+  document.getElementById('btn-delete-current-tree').addEventListener('click', () => {
+    if (state && state.treeId) {
+      deleteTreeById(state.treeId);
+    }
+  });
+
+  // Gerenciador Multi-Links (Topo do Editor)
   document.getElementById('select-active-tree').addEventListener('change', (e) => {
     const selectedId = e.target.value;
     if (treesMap[selectedId]) {
@@ -1450,23 +1801,7 @@ function initEvents() {
     }
   });
 
-  document.getElementById('btn-new-tree').addEventListener('click', () => {
-    const namePrompt = prompt('Qual o nome da nova página de Links? (Ex: Campanha Black Friday)');
-    if (!namePrompt) return;
-    const newId = slugify(namePrompt) || `links-${Date.now()}`;
-    const clone = JSON.parse(JSON.stringify(BUILTIN_TREES['institucional-principal']));
-    clone.treeId = newId;
-    clone.treeName = namePrompt.trim();
-    clone.source = 'local';
-    clone.brand.title = namePrompt.trim();
-    treesMap[newId] = clone;
-    activeTreeId = newId;
-    state = clone;
-    renderTreeSwitcher();
-    syncFormInputsFromState();
-    renderLinksEditor();
-    updatePreviewAndExport();
-  });
+  document.getElementById('btn-new-tree').addEventListener('click', createNewTree);
 
   document.getElementById('input-tree-id').addEventListener('change', (e) => {
     const cleanId = slugify(e.target.value) || state.treeId;
@@ -2146,6 +2481,7 @@ function initEvents() {
 }
 
 // Inicialização
+renderHomeView();
 renderTreeSwitcher();
 syncFormInputsFromState();
 renderLinksEditor();
@@ -2154,6 +2490,6 @@ renderDashboard();
 initEvents();
 loadRepoTreesFolder();
 loadAppsScriptPreviewCode();
-if (sheetsWebhookUrl) {
+if (sheetsWebhookUrl && sessionAppKey) {
   syncWithGoogleSheets(false);
 }

@@ -198,6 +198,31 @@ function doPost(e) {
       return jsonResponse({ ok: true, saved: 'tree', tree_id: treeId });
     }
 
+    // 3. Exclusão de Página de Links (EXIGE A SENHA BASE DO APP!)
+    if (action === 'delete_tree') {
+      if (!isAuthorized(body.app_key)) {
+        return jsonResponse({
+          ok: false,
+          authError: true,
+          error: 'Senha Base do App incorreta. Não autorizado a excluir.'
+        });
+      }
+
+      var delId = String(body.tree_id || '').trim();
+      if (!delId) return jsonResponse({ ok: false, error: 'tree_id obrigatório' });
+
+      var delRows = sheets.treesSheet.getDataRange().getValues();
+      var deleted = false;
+      for (var d = delRows.length - 1; d >= 1; d--) {
+        if (String(delRows[d][0]) === delId) {
+          sheets.treesSheet.deleteRow(d + 1);
+          deleted = true;
+        }
+      }
+
+      return jsonResponse({ ok: true, deleted: deleted, tree_id: delId });
+    }
+
     return jsonResponse({ ok: false, error: 'Ação desconhecida: ' + action });
   } catch (err) {
     return jsonResponse({ ok: false, error: String(err) });
