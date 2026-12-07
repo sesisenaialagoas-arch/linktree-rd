@@ -147,7 +147,7 @@
   function renderButton(tree, link, idx) {
     var btnId = esc(link.id || ('rd-lt-btn-' + (idx + 1)));
     var gtmEvent = esc(link.gtmEvent || 'rd_linktree_click');
-    var gtmCat = esc(link.gtmCategory || 'Linktree RD');
+    var gtmCat = esc(link.gtmCategory || 'Links RD');
     var gtmLabel = esc(link.gtmLabel || link.title || ('Botao ' + (idx + 1)));
     var rdSelector = esc(link.rdNativeSelector || '');
     var highlightClass = link.highlight ? ' rd-lt-highlight' : '';
@@ -198,7 +198,7 @@
         tree_name: btn.getAttribute('data-tree-name') || tId,
         event: btn.getAttribute('data-gtm-event') || 'rd_linktree_click',
         gtm_event: btn.getAttribute('data-gtm-event') || 'rd_linktree_click',
-        gtm_category: btn.getAttribute('data-gtm-category') || 'Linktree RD',
+        gtm_category: btn.getAttribute('data-gtm-category') || 'Links RD',
         gtm_label: btn.getAttribute('data-gtm-label') || btn.innerText.trim(),
         button_label: btn.getAttribute('data-gtm-label') || btn.innerText.trim(),
         button_id: btn.id || '',
@@ -298,11 +298,11 @@
 
   function mountAll() {
     ensureTracker();
-    var nodes = document.querySelectorAll('[data-rd-linktree]:not([data-rd-lt-mounted])');
+    var nodes = document.querySelectorAll('[data-rd-links]:not([data-rd-lt-mounted]), [data-rd-linktree]:not([data-rd-lt-mounted])');
     if (!nodes.length) return;
 
     nodes.forEach(function (el) {
-      var treeId = (el.getAttribute('data-rd-linktree') || '').trim();
+      var treeId = (el.getAttribute('data-rd-links') || el.getAttribute('data-rd-linktree') || '').trim();
       if (!treeId) return;
       el.setAttribute('data-rd-lt-mounted', '1');
 

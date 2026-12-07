@@ -587,7 +587,7 @@ function generateStylesBlock() {
   const backdropRule = !isFullTransparent && opacityVal < 95 ? 'backdrop-filter: saturate(180%) blur(18px); -webkit-backdrop-filter: saturate(180%) blur(18px);' : '';
 
   return `<style>
-  /* RD Linktree Studio (${escapeHtml(state.treeId)}) */
+  /* RD Links Studio (${escapeHtml(state.treeId)}) */
   .rd-lt-root, .rd-lt-root * {
     box-sizing: border-box;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
@@ -782,7 +782,7 @@ function generateHeaderHtml() {
 function generateSingleButtonHtml(link, idx) {
   const btnId = escapeHtml(link.id || `rd-lt-btn-${idx + 1}`);
   const gtmEvent = escapeHtml(link.gtmEvent || 'rd_linktree_click');
-  const gtmCat = escapeHtml(link.gtmCategory || 'Linktree RD');
+  const gtmCat = escapeHtml(link.gtmCategory || 'Links RD');
   const gtmLabel = escapeHtml(link.gtmLabel || link.title || `Botao ${idx + 1}`);
   const rdSelector = escapeHtml(link.rdNativeSelector || '');
   const highlightClass = link.highlight ? ' rd-lt-highlight' : '';
@@ -838,7 +838,7 @@ function generateTrackingScript() {
       tree_name: btn.getAttribute('data-tree-name') || ${JSON.stringify(state.treeName)},
       event: btn.getAttribute('data-gtm-event') || 'rd_linktree_click',
       gtm_event: btn.getAttribute('data-gtm-event') || 'rd_linktree_click',
-      gtm_category: btn.getAttribute('data-gtm-category') || 'Linktree RD',
+      gtm_category: btn.getAttribute('data-gtm-category') || 'Links RD',
       gtm_label: btn.getAttribute('data-gtm-label') || btn.innerText.trim(),
       button_label: btn.getAttribute('data-gtm-label') || btn.innerText.trim(),
       button_id: btn.id || '',
@@ -1209,7 +1209,7 @@ function renderLinksEditor() {
 
             <div class="form-group">
               <label>Nome do Evento GTM (dataLayer)</label>
-              <input type="text" data-field="gtmEvent" data-idx="${idx}" value="${escapeHtml(link.gtmEvent)}" placeholder="click_linktree_whatsapp" />
+              <input type="text" data-field="gtmEvent" data-idx="${idx}" value="${escapeHtml(link.gtmEvent)}" placeholder="click_links_whatsapp" />
             </div>
 
             <div class="form-group">
@@ -1302,7 +1302,7 @@ function renderModularExportSnippets() {
 
 function generateAutoEmbedCode() {
   const safeId = escapeHtml(state.treeId || 'institucional-principal');
-  return `<div data-rd-linktree="${safeId}"></div>\n<script src="https://linktree-rd.vercel.app/embed.js" async></script>`;
+  return `<div data-rd-links="${safeId}"></div>\n<script src="https://linktree-rd.vercel.app/embed.js" async></script>`;
 }
 
 function updatePreviewAndExport() {
@@ -1451,9 +1451,9 @@ function initEvents() {
   });
 
   document.getElementById('btn-new-tree').addEventListener('click', () => {
-    const namePrompt = prompt('Qual o nome do novo Linktree? (Ex: Campanha Black Friday)');
+    const namePrompt = prompt('Qual o nome da nova página de Links? (Ex: Campanha Black Friday)');
     if (!namePrompt) return;
-    const newId = slugify(namePrompt) || `linktree-${Date.now()}`;
+    const newId = slugify(namePrompt) || `links-${Date.now()}`;
     const clone = JSON.parse(JSON.stringify(BUILTIN_TREES['institucional-principal']));
     clone.treeId = newId;
     clone.treeName = namePrompt.trim();
@@ -1674,8 +1674,8 @@ function initEvents() {
       iconType: 'globe',
       customImageUrl: '',
       highlight: false,
-      gtmEvent: `click_linktree_item_${nextNum}`,
-      gtmCategory: 'Linktree RD',
+      gtmEvent: `click_links_item_${nextNum}`,
+      gtmCategory: 'Links RD',
       gtmLabel: `Link ${nextNum}`,
       rdNativeSelector: '',
       collapsed: false
@@ -1955,7 +1955,7 @@ function initEvents() {
       tree_name: state.treeName,
       event: btn.getAttribute('data-gtm-event') || 'rd_linktree_click',
       gtm_event: btn.getAttribute('data-gtm-event') || 'rd_linktree_click',
-      gtm_category: btn.getAttribute('data-gtm-category') || 'Linktree RD',
+      gtm_category: btn.getAttribute('data-gtm-category') || 'Links RD',
       gtm_label: btn.getAttribute('data-gtm-label') || '',
       button_label: btn.getAttribute('data-gtm-label') || '',
       button_id: btn.id || '',
@@ -1996,7 +1996,7 @@ function initEvents() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${state.treeId || 'linktree'}.json`;
+    a.download = `${state.treeId || 'links'}.json`;
     a.click();
     URL.revokeObjectURL(url);
   });

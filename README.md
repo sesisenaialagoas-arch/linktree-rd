@@ -1,6 +1,6 @@
-# RD Linktree Studio 🌲
+# RD Links Studio 🔗
 
-Gerador e gerenciador de múltiplas árvores de links (estilo Linktree) desenhado especificamente para **Componentes HTML de Landing Pages do RD Station Marketing**, com disparo automático para **Google Tag Manager (`dataLayer`)**, acionamento opcional de **botões/pop-ups nativos do RD** e **Dashboard de Cliques integrado via Google Sheets** (sem necessidade de banco de dados pago).
+Gerador e gerenciador de múltiplas páginas de links desenhado especificamente para **Componentes HTML de Landing Pages do RD Station Marketing**, com disparo automático para **Google Tag Manager (`dataLayer`)**, acionamento opcional de **botões/pop-ups nativos do RD** e **Dashboard de Cliques integrado via Google Sheets** (sem necessidade de banco de dados pago).
 
 ---
 
@@ -19,11 +19,11 @@ Gerador e gerenciador de múltiplas árvores de links (estilo Linktree) desenhad
 
 ---
 
-### 2. Como salvar múltiplos Linktrees (`.json`)
-Você pode guardar suas árvores de links de **duas formas**:
+### 2. Como salvar múltiplas páginas de Links (`.json`)
+Você pode guardar suas páginas de links de **duas formas**:
 
 1. **Direto na Planilha Google (Botão `☁️ Salvar na Planilha`):**
-   - Ao clicar em **Salvar na Planilha** na barra superior da ferramenta, o JSON completo daquela árvore é salvo na aba `Trees` da sua Planilha Google e fica disponível imediatamente no seletor **🌲 Linktree Ativo** para qualquer pessoa da equipe.
+   - Ao clicar em **Salvar na Planilha** na barra superior da ferramenta, o JSON completo daquela página é salvo na aba `Trees` da sua Planilha Google e fica disponível imediatamente no seletor **🔗 Links Ativo** para qualquer pessoa da equipe.
 2. **Na pasta `/trees/` do GitHub/Vercel:**
    - Clique em **💾 Baixar .json (/trees)**, coloque o arquivo dentro da pasta [`/trees/`](./trees/) e registre-o no arquivo [`/trees/index.json`](./trees/index.json). A Vercel publica automaticamente a cada `git push`.
 

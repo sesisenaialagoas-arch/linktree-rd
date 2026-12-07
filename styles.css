@@ -1,5 +1,5 @@
 /* ============================================================================
-   RD LINKTREE STUDIO — APPLE HUMAN INTERFACE DESIGN SYSTEM (LIGHT & DARK MODE)
+   RD LINKS STUDIO — APPLE HUMAN INTERFACE DESIGN SYSTEM (LIGHT & DARK MODE)
    ============================================================================ */
 
 :root {
@@ -1011,7 +1011,7 @@ input[type="color"] {
   border-spacing: 0;
   font-size: 0.82rem;
   text-align: left;
-  --label-2: "Linktree";
+  --label-2: "Links";
   --label-3: "ID Botão";
   --label-4: "Principal UTM";
   --label-5: "Último Clique";

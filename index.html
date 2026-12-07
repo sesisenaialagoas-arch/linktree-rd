@@ -12,8 +12,8 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>RD Linktree Studio — SESI SENAI</title>
-  <link rel="stylesheet" href="styles.css?v=20261207-1" />
+  <title>RD Links Studio — SESI SENAI</title>
+  <link rel="stylesheet" href="styles.css?v=20261207-2" />
 </head>
 <body>
   <!-- Tela de Bloqueio / Login Seguro (Seguindo autofill-sign-in-form) -->
@@ -21,7 +21,7 @@
     <div class="auth-card">
       <div class="auth-card-header">
         <img src="logo-sesi-senai.png" alt="SESI SENAI" class="auth-logo-img" />
-        <h2 class="balanced-heading" style="font-size: 1.3rem;">RD Linktree Studio</h2>
+        <h2 class="balanced-heading" style="font-size: 1.3rem;">RD Links Studio</h2>
         <p class="panel-subtitle pretty-text">Digite sua credencial de acesso para gerenciar as árvores de links e visualizar o Dashboard.</p>
       </div>
 
@@ -61,8 +61,8 @@
     <div class="brand-logo">
       <img src="logo-sesi-senai.png" alt="SESI SENAI" class="header-logo-img" />
       <div>
-        <h1 class="balanced-heading">RD Linktree Studio</h1>
-        <span>Plataforma Multi-Linktree para RD Station + GTM + Dashboard</span>
+        <h1 class="balanced-heading">RD Links Studio</h1>
+        <span>Plataforma Multi-Links para RD Station + GTM + Dashboard</span>
       </div>
     </div>
 
@@ -96,13 +96,13 @@
     </div>
   </header>
 
-  <!-- Barra de Gerenciamento de Múltiplos Linktrees (Pasta /trees + Google Sheets) -->
-  <div class="tree-switcher-bar" role="region" aria-label="Gerenciador de Árvores de Links">
+  <!-- Barra de Gerenciamento de Múltiplas Páginas de Links (Pasta /trees + Google Sheets) -->
+  <div class="tree-switcher-bar" role="region" aria-label="Gerenciador de Páginas de Links">
     <div class="tree-selector-group">
-      <label for="select-active-tree">🌲 Linktree Ativo:</label>
-      <select id="select-active-tree" aria-label="Selecionar árvore de links"></select>
-      <button type="button" class="btn btn-secondary btn-sm" id="btn-new-tree" title="Criar uma nova árvore de links do zero">
-        + Novo Linktree
+      <label for="select-active-tree">🔗 Links Ativo:</label>
+      <select id="select-active-tree" aria-label="Selecionar página de links"></select>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-new-tree" title="Criar uma nova página de links do zero">
+        + Novos Links
       </button>
     </div>
 
@@ -142,7 +142,7 @@
           <div class="panel-header">
             <div>
               <h2>Logomarca ou Banner</h2>
-              <p class="panel-subtitle pretty-text">Configure a imagem principal e o texto exibido abaixo da sua marca neste Linktree.</p>
+              <p class="panel-subtitle pretty-text">Configure a imagem principal e o texto exibido abaixo da sua marca nesta página de Links.</p>
             </div>
           </div>
 
@@ -361,7 +361,7 @@
             <div class="form-group">
               <label for="design-max-width">Largura Máxima do Container</label>
               <select id="design-max-width">
-                <option value="480px">Compacto Linktree (480px)</option>
+                <option value="480px">Compacto Links (480px)</option>
                 <option value="580px">Médio (580px)</option>
                 <option value="100%">100% da Coluna do RD Station</option>
               </select>
@@ -386,7 +386,7 @@
           <div class="panel-header">
             <div>
               <h2>⚡ Opção A (Recomendado): Código Automático — Atualiza Sozinho no RD!</h2>
-              <p class="panel-subtitle pretty-text">Cole estas <strong>2 linhas</strong> no componente HTML do RD Station <strong>uma única vez</strong>. Sempre que você editar este Linktree (<code id="export-tree-id-badge"></code>) e clicar em <strong>☁️ Salvar na Planilha</strong>, a Landing Page no RD Station atualiza sozinha via CDN da Vercel (mantendo 100% do GTM, UTMs e cliques)!</p>
+              <p class="panel-subtitle pretty-text">Cole estas <strong>2 linhas</strong> no componente HTML do RD Station <strong>uma única vez</strong>. Sempre que você editar esta página de Links (<code id="export-tree-id-badge"></code>) e clicar em <strong>☁️ Salvar na Planilha</strong>, a Landing Page no RD Station atualiza sozinha via CDN da Vercel (mantendo 100% do GTM, UTMs e cliques)!</p>
             </div>
           </div>
 
@@ -474,7 +474,7 @@
         <div class="panel-card">
           <div class="panel-header">
             <div>
-              <h2>📊 Dashboard de Cliques (Multi-Linktree)</h2>
+              <h2>📊 Dashboard de Cliques (Multi-Links)</h2>
               <p class="panel-subtitle pretty-text">Acompanhe os cliques registrados em todas as suas árvores publicadas no RD Station.</p>
             </div>
             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
@@ -490,7 +490,7 @@
           <!-- Filtros do Dashboard -->
           <div class="form-grid">
             <div class="form-group">
-              <label for="dash-filter-tree">Filtrar por Linktree</label>
+              <label for="dash-filter-tree">Filtrar por Links</label>
               <select id="dash-filter-tree">
                 <option value="ALL">Todas as Árvores (Consolidado)</option>
               </select>
@@ -522,7 +522,7 @@
             <div class="kpi-card">
               <span class="kpi-label">Árvores com Cliques</span>
               <span class="kpi-value" id="kpi-active-trees">0</span>
-              <span class="kpi-sub">Linktrees monitorados</span>
+              <span class="kpi-sub">Páginas de Links monitoradas</span>
             </div>
             <div class="kpi-card">
               <span class="kpi-label">Principal Origem (UTM)</span>
@@ -544,7 +544,7 @@
               <thead>
                 <tr>
                   <th scope="col">Botão / Texto</th>
-                  <th scope="col">Linktree</th>
+                  <th scope="col">Links</th>
                   <th scope="col">ID Botão</th>
                   <th scope="col">Principal UTM</th>
                   <th scope="col">Último Clique</th>
@@ -612,6 +612,6 @@
     </aside>
   </main>
 
-  <script src="app.js?v=20261207-1"></script>
+  <script src="app.js?v=20261207-2"></script>
 </body>
 </html>
