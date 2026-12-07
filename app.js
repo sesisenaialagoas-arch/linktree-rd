@@ -607,7 +607,7 @@ async function saveCurrentTreeToSheets() {
       return;
     }
     if (data && data.ok) {
-      btn.textContent = '✓ Salvo na Planilha!';
+      btn.textContent = '✓ Links Salvos!';
       setTimeout(() => {
         btn.textContent = originalText;
       }, 2200);
@@ -1748,6 +1748,16 @@ function initEvents() {
 
   // Navegação Página Inicial <-> Editor
   document.getElementById('btn-go-home').addEventListener('click', showHomeView);
+  const brandHomeEl = document.getElementById('brand-logo-home');
+  if (brandHomeEl) {
+    brandHomeEl.addEventListener('click', showHomeView);
+    brandHomeEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        showHomeView();
+      }
+    });
+  }
   document.getElementById('btn-back-home').addEventListener('click', showHomeView);
   document.getElementById('btn-home-new-tree').addEventListener('click', createNewTree);
   document.getElementById('btn-home-dashboard').addEventListener('click', () => {
@@ -1801,7 +1811,8 @@ function initEvents() {
     }
   });
 
-  document.getElementById('btn-new-tree').addEventListener('click', createNewTree);
+  const newTreeBtn = document.getElementById('btn-new-tree');
+  if (newTreeBtn) newTreeBtn.addEventListener('click', createNewTree);
 
   document.getElementById('input-tree-id').addEventListener('change', (e) => {
     const cleanId = slugify(e.target.value) || state.treeId;

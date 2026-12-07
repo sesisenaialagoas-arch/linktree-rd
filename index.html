@@ -13,7 +13,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>RD Links Studio — SESI SENAI</title>
-  <link rel="stylesheet" href="styles.css?v=20261207-3" />
+  <link rel="stylesheet" href="styles.css?v=20261207-4" />
 </head>
 <body>
   <!-- Tela de Bloqueio / Login Seguro (Seguindo autofill-sign-in-form) -->
@@ -58,7 +58,7 @@
   </div>
 
   <header class="app-header">
-    <div class="brand-logo">
+    <div class="brand-logo" id="brand-logo-home" role="button" tabindex="0" title="Ir para Minhas Páginas" style="cursor: pointer;">
       <img src="logo-sesi-senai.png" alt="SESI SENAI" class="header-logo-img" />
       <div>
         <h1 class="balanced-heading">RD Links Studio</h1>
@@ -66,7 +66,7 @@
       </div>
     </div>
 
-    <div class="header-actions">
+    <div class="header-actions" aria-label="Menu global da ferramenta">
       <button type="button" class="btn btn-secondary btn-sm" id="btn-go-home" title="Voltar para a tela inicial com todas as páginas de Links">
         🏠 Minhas Páginas
       </button>
@@ -83,16 +83,6 @@
           <span>Modo Claro</span>
         </span>
       </button>
-      <button type="button" class="btn btn-secondary btn-sm" id="btn-export-json" title="Baixar JSON com o nome exato para a pasta /trees/ do GitHub">
-        💾 Baixar .json (/trees)
-      </button>
-      <label class="btn btn-secondary btn-sm file-upload-label" title="Importar um arquivo .json do computador">
-        📂 Importar .json
-        <input type="file" id="input-import-json" accept=".json" hidden />
-      </label>
-      <button type="button" class="btn btn-primary btn-sm" id="btn-go-code">
-        ⚡ Pegar Código RD
-      </button>
       <button type="button" class="btn btn-danger btn-sm" id="btn-lock-app" title="Bloquear painel e encerrar sessão">
         🔒 Sair
       </button>
@@ -106,9 +96,13 @@
         <h2 class="balanced-heading">Minhas Páginas de Links</h2>
         <p class="pretty-text">Gerencie, edite, duplique ou exclua suas páginas de links publicadas no RD Station.</p>
       </div>
-      <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
-        <button type="button" class="btn btn-secondary" id="btn-home-dashboard">
-          📊 Ver Dashboard Geral
+      <div style="display: flex; gap: 0.55rem; flex-wrap: wrap; align-items: center;">
+        <label class="btn btn-secondary btn-sm file-upload-label" title="Importar um arquivo .json do computador">
+          📂 Importar .json
+          <input type="file" id="input-import-json" accept=".json" hidden />
+        </label>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-home-dashboard">
+          📊 Dashboard Geral
         </button>
         <button type="button" class="btn btn-primary" id="btn-home-new-tree">
           + Nova Página de Links
@@ -134,27 +128,35 @@
 
   <!-- EDITOR COMPLETO (EXIBIDO AO ABRIR/EDITAR UMA PÁGINA) -->
   <div id="editor-shell" class="editor-shell" hidden>
-  <!-- Barra de Gerenciamento de Múltiplas Páginas de Links (Pasta /trees + Google Sheets) -->
-  <div class="tree-switcher-bar" role="region" aria-label="Gerenciador de Páginas de Links">
+  <!-- Barra Contextual da Página de Links Ativa (1 única linha) -->
+  <div class="tree-switcher-bar" role="region" aria-label="Ações da página de links ativa">
     <div class="tree-selector-group">
       <button type="button" class="btn btn-secondary btn-sm" id="btn-back-home" title="Voltar para a listagem inicial">
         ← Voltar
       </button>
-      <label for="select-active-tree">🔗 Links Ativo:</label>
-      <select id="select-active-tree" aria-label="Selecionar página de links"></select>
-      <button type="button" class="btn btn-secondary btn-sm" id="btn-new-tree" title="Criar uma nova página de links do zero">
-        + Novos Links
-      </button>
+      <select id="select-active-tree" aria-label="Trocar página de links ativa"></select>
     </div>
 
     <div class="tree-meta-inputs">
-      <input type="text" id="input-tree-id" placeholder="id-da-pagina" title="ID único (Slug) usado no Dashboard e no código automático" aria-label="ID da Página (Slug)" />
-      <input type="text" id="input-tree-name" placeholder="Nome da Página" title="Nome amigável desta página de links" aria-label="Nome da Página" />
-      <button type="button" class="btn btn-success btn-sm" id="btn-save-cloud" title="Salva o JSON desta página direto na aba Trees da sua Planilha Google">
-        ☁️ Salvar na Planilha
+      <div class="inline-meta-field">
+        <label for="input-tree-id">ID:</label>
+        <input type="text" id="input-tree-id" placeholder="id-da-pagina" title="ID único (Slug) usado no Dashboard e no código automático" />
+      </div>
+      <div class="inline-meta-field">
+        <label for="input-tree-name">Nome:</label>
+        <input type="text" id="input-tree-name" placeholder="Nome da Página" title="Nome amigável desta página de links" />
+      </div>
+      <button type="button" class="btn btn-success btn-sm" id="btn-save-cloud" title="Salva as alterações desta página de links na nuvem">
+        💾 Salvar Links
+      </button>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-go-code" title="Ir para a aba de código para publicar no RD Station">
+        ⚡ Código RD
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-export-json" title="Baixar backup .json desta página">
+        ↓ .json
       </button>
       <button type="button" class="btn btn-danger btn-sm" id="btn-delete-current-tree" title="Apagar esta página de links">
-        🗑️ Apagar
+        🗑️
       </button>
     </div>
   </div>
@@ -657,6 +659,6 @@
   </main>
   </div>
 
-  <script src="app.js?v=20261207-3"></script>
+  <script src="app.js?v=20261207-4"></script>
 </body>
 </html>
