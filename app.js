@@ -9,6 +9,112 @@ const DEFAULT_SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzPB
 const CLOUDINARY_CLOUD_NAME = 'ectonvjw';
 const CLOUDINARY_UPLOAD_PRESET = 'linktree-sesisenai';
 
+// Ícones Monocromáticos (Uma Cor Só) para a Barra de Redes Sociais no Topo
+const SOCIAL_MONO_ICONS = {
+  facebook: {
+    label: 'Facebook',
+    placeholder: 'https://facebook.com/suaempresa',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true"><path d="M12 2.04c-5.5 0-10 4.49-10 10.02 0 5 3.66 9.15 8.44 9.9v-7H7.9v-2.9h2.54V9.85c0-2.51 1.49-3.89 3.78-3.89 1.09 0 2.23.19 2.23.19v2.47h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.45 2.9h-2.33v7a10 10 0 0 0 8.44-9.9c0-5.53-4.5-10.02-10-10.02z"/></svg>`
+  },
+  instagram: {
+    label: 'Instagram',
+    placeholder: 'https://instagram.com/senaialagoas',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>`
+  },
+  youtube: {
+    label: 'YouTube',
+    placeholder: 'https://youtube.com/@suaempresa',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>`
+  },
+  whatsapp: {
+    label: 'WhatsApp',
+    placeholder: 'https://wa.me/5582999999999',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true"><path d="M12.031 2C6.508 2 2.016 6.492 2.016 12.016c0 1.766.461 3.488 1.338 5.004L2 22l5.125-1.344a9.97 9.97 0 0 0 4.906 1.281h.004c5.523 0 10.015-4.492 10.015-10.016S17.554 2 12.031 2zm0 18.234c-1.547 0-3.063-.414-4.383-1.199l-.313-.188-3.043.797.813-2.965-.203-.324a8.282 8.282 0 0 1-1.27-4.414c0-4.578 3.727-8.305 8.309-8.305 2.219 0 4.305.863 5.875 2.434a8.264 8.264 0 0 1 2.43 5.875c0 4.582-3.727 8.289-8.215 8.289zm4.555-6.223c-.25-.125-1.477-.727-1.707-.813-.227-.082-.395-.125-.563.125-.164.25-.645.813-.789.977-.145.168-.293.188-.543.063-.25-.125-1.055-.391-2.012-1.242-.742-.664-1.246-1.484-1.391-1.734-.145-.25-.016-.387.109-.512.113-.113.25-.293.375-.438.125-.148.168-.25.25-.418.082-.168.043-.313-.02-.438-.063-.125-.563-1.355-.77-1.855-.203-.488-.41-.422-.563-.43h-.477c-.168 0-.438.063-.668.313-.227.25-.875.855-.875 2.086s.895 2.422 1.02 2.586c.125.168 1.762 2.691 4.27 3.773.598.258 1.063.41 1.426.527.598.191 1.145.164 1.574.098.48-.07 1.477-.605 1.688-1.188.207-.582.207-1.082.145-1.188-.063-.105-.227-.168-.477-.293z"/></svg>`
+  },
+  tiktok: {
+    label: 'TikTok',
+    placeholder: 'https://tiktok.com/@suaempresa',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>`
+  },
+  linkedin: {
+    label: 'LinkedIn',
+    placeholder: 'https://linkedin.com/company/suaempresa',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>`
+  },
+  x_twitter: {
+    label: 'X (Twitter)',
+    placeholder: 'https://x.com/suaempresa',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`
+  },
+  threads: {
+    label: 'Threads',
+    placeholder: 'https://threads.net/@suaempresa',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32l-1.757-1.18c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z"/></svg>`
+  },
+  telegram: {
+    label: 'Telegram',
+    placeholder: 'https://t.me/suaempresa',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>`
+  },
+  spotify: {
+    label: 'Spotify',
+    placeholder: 'https://open.spotify.com/...',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.72 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>`
+  },
+  pinterest: {
+    label: 'Pinterest',
+    placeholder: 'https://pinterest.com/suaempresa',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true"><path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.401.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.354-.629-2.758-1.379l-.749 2.848c-.269 1.045-1.004 2.352-1.498 3.146 1.123.345 2.306.535 3.55.535 6.607 0 11.985-5.365 11.985-11.987C23.97 5.39 18.592.026 11.985.026L12.017 0z"/></svg>`
+  },
+  discord: {
+    label: 'Discord',
+    placeholder: 'https://discord.gg/seuservidor',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>`
+  },
+  google: {
+    label: 'Google',
+    placeholder: 'https://g.page/suaempresa',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></svg>`
+  },
+  behance: {
+    label: 'Behance',
+    placeholder: 'https://behance.net/suaempresa',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true"><path d="M22 7h-7v-2h7v2zm1.726 10c-.442 1.297-2.029 3-5.101 3-3.074 0-5.564-1.729-5.564-5.675 0-3.91 2.325-5.92 5.466-5.92 3.082 0 4.964 1.782 5.375 4.426.078.506.109 1.188.095 2.14H15.97c.13 3.211 3.483 3.312 4.588 2.029h3.168zm-7.686-4h4.965c-.105-1.547-1.136-2.219-2.477-2.219-1.466 0-2.277.768-2.488 2.219zm-9.574 6.988H0V5.021h6.953c5.476.081 5.58 5.444 2.72 6.906 3.461 1.26 3.577 8.061-3.207 8.061zM3 11h3.584c2.508 0 2.906-3-.312-3H3v3zm3.391 3H3v3.016h3.341c3.055 0 2.868-3.016.05-3.016z"/></svg>`
+  },
+  github: {
+    label: 'GitHub',
+    placeholder: 'https://github.com/suaempresa',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>`
+  },
+  globe: {
+    label: 'Site Oficial',
+    placeholder: 'https://al.senai.br',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>`
+  },
+  mail: {
+    label: 'E-mail',
+    placeholder: 'mailto:contato@suaempresa.com.br',
+    svg: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>`
+  }
+};
+
+function ensureSocialBar(treeObj) {
+  if (!treeObj) return { enabled: true, color: '#ffffff', size: 26, items: [] };
+  if (!treeObj.socialBar || typeof treeObj.socialBar !== 'object') {
+    treeObj.socialBar = {
+      enabled: true,
+      color: (treeObj.design && treeObj.design.textColor) || '#ffffff',
+      size: 26,
+      items: []
+    };
+  }
+  if (!Array.isArray(treeObj.socialBar.items)) treeObj.socialBar.items = [];
+  if (treeObj.socialBar.enabled === undefined) treeObj.socialBar.enabled = true;
+  if (!treeObj.socialBar.color) treeObj.socialBar.color = (treeObj.design && treeObj.design.textColor) || '#ffffff';
+  if (!treeObj.socialBar.size) treeObj.socialBar.size = 26;
+  return treeObj.socialBar;
+}
+
 // Biblioteca de Ícones SVG Prontos (Pacote Oficial de 15 Redes Sociais + Marketing & Educação)
 const SVG_ICONS = {
   none: { label: 'Sem Ícone', group: 'custom', svg: '' },
@@ -626,6 +732,7 @@ async function syncWithGoogleSheets(showFeedback = false) {
       renderHomeView();
       renderTreeSwitcher();
       syncFormInputsFromState();
+      renderSocialEditor();
       renderLinksEditor();
       updatePreviewAndExport();
       renderDashboard();
@@ -750,6 +857,7 @@ async function deleteTreeById(treeId) {
   renderTreeSwitcher();
   if (activeTreeId) {
     syncFormInputsFromState();
+    renderSocialEditor();
     renderLinksEditor();
     updatePreviewAndExport();
   }
@@ -814,6 +922,7 @@ function openTreeInEditor(treeId, initialTab = 'tab-brand') {
 
   renderTreeSwitcher();
   syncFormInputsFromState();
+  renderSocialEditor();
   renderLinksEditor();
   updatePreviewAndExport();
   renderDashboard();
@@ -1021,7 +1130,30 @@ function generateStylesBlock() {
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin-bottom: 22px;
+    margin-bottom: 18px;
+  }
+  .rd-lt-socials {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: -4px 0 22px 0;
+  }
+  .rd-lt-social-link {
+    width: ${ensureSocialBar(state).size}px;
+    height: ${ensureSocialBar(state).size}px;
+    color: ${ensureSocialBar(state).color} !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none !important;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+    cursor: pointer;
+  }
+  .rd-lt-social-link:hover {
+    transform: translateY(-2px) scale(1.08);
+    opacity: 0.78;
   }
   .rd-lt-banner {
     width: 100%;
@@ -1190,6 +1322,33 @@ function generateHeaderHtml() {
 </div>`;
 }
 
+function generateSocialBarHtml() {
+  const sb = ensureSocialBar(state);
+  if (!sb.enabled || !sb.items || sb.items.length === 0) return '';
+
+  const iconsHtml = sb.items
+    .map((item, idx) => {
+      const net = SOCIAL_MONO_ICONS[item.network] || SOCIAL_MONO_ICONS.instagram;
+      const safeLabel = escapeHtml(net.label);
+      const safeUrl = escapeHtml(item.url || '#');
+      const safeId = escapeHtml(item.id || `rd-social-${item.network}-${idx + 1}`);
+      return `<a href="${safeUrl}"
+     id="${safeId}"
+     class="rd-lt-social-link"
+     target="_blank" rel="noopener"
+     aria-label="${safeLabel}"
+     title="${safeLabel}"
+     data-tree-id="${escapeHtml(state.treeId)}"
+     data-tree-name="${escapeHtml(state.treeName)}"
+     data-gtm-event="click_social_${escapeHtml(item.network)}"
+     data-gtm-category="Redes Sociais"
+     data-gtm-label="Rede Social: ${safeLabel}">${net.svg}</a>`;
+    })
+    .join('\n  ');
+
+  return `<div class="rd-lt-socials" aria-label="Redes Sociais">\n  ${iconsHtml}\n</div>`;
+}
+
 function generateSingleButtonHtml(link, idx) {
   const btnId = escapeHtml(link.id || `rd-lt-btn-${idx + 1}`);
   const gtmEvent = escapeHtml(link.gtmEvent || 'rd_linktree_click');
@@ -1239,7 +1398,7 @@ function generateTrackingScript() {
   window.__rdLinktreeTrackerInitialized = true;
 
   document.addEventListener('click', function(e) {
-    var btn = e.target.closest('.rd-lt-btn');
+    var btn = e.target.closest('.rd-lt-btn, .rd-lt-social-link');
     if (!btn) return;
 
     var params = new URLSearchParams(window.location.search);
@@ -1298,13 +1457,14 @@ function generateTrackingScript() {
 function generateFullSingleComponentCode() {
   const styles = generateStylesBlock();
   const header = generateHeaderHtml();
+  const socials = generateSocialBarHtml();
   const buttons = state.links.map((l, i) => generateSingleButtonHtml(l, i)).join('\n    ');
   const script = generateTrackingScript();
 
   return `${styles}
 
 <div class="rd-lt-root" data-tree-id="${escapeHtml(state.treeId)}">
-  ${header}
+  ${header}${socials ? `\n  ${socials}` : ''}
   <div class="rd-lt-links">
     ${buttons}
   </div>
@@ -1885,7 +2045,60 @@ function syncFormInputsFromState() {
   document.getElementById('design-max-width').value = state.design.maxWidth;
   document.getElementById('design-icon-size').value = state.design.iconSize;
 
+  // Sincroniza Aba 2: Redes Sociais
+  const sb = ensureSocialBar(state);
+  const socialEnabledEl = document.getElementById('social-enabled');
+  const socialColorEl = document.getElementById('social-color');
+  const socialColorHexEl = document.getElementById('social-color-hex');
+  const socialSizeEl = document.getElementById('social-size');
+  const socialSizeLabelEl = document.getElementById('label-social-size');
+  if (socialEnabledEl) socialEnabledEl.checked = Boolean(sb.enabled);
+  if (socialColorEl) socialColorEl.value = sb.color || '#ffffff';
+  if (socialColorHexEl) socialColorHexEl.value = sb.color || '#ffffff';
+  if (socialSizeEl) {
+    socialSizeEl.value = sb.size || 26;
+    socialSizeEl.style.setProperty('--progress', `${(((sb.size || 26) - 18) / (42 - 18)) * 100}%`);
+  }
+  if (socialSizeLabelEl) socialSizeLabelEl.textContent = `${sb.size || 26}px`;
+
   document.getElementById('input-sheets-url').value = sheetsWebhookUrl;
+}
+
+function renderSocialEditor() {
+  const container = document.getElementById('social-editor-container');
+  if (!container) return;
+  const sb = ensureSocialBar(state);
+  container.innerHTML = '';
+
+  if (sb.items.length === 0) {
+    container.innerHTML = `<div class="info-callout">Nenhuma rede social adicionada ainda. Use os <strong>Atalhos rápidos</strong> acima (Facebook, Instagram, YouTube, WhatsApp, TikTok...) ou clique em <strong>+ Adicionar Rede</strong>.</div>`;
+    return;
+  }
+
+  sb.items.forEach((item, idx) => {
+    const net = SOCIAL_MONO_ICONS[item.network] || SOCIAL_MONO_ICONS.instagram;
+    const optionsHtml = Object.entries(SOCIAL_MONO_ICONS)
+      .map(([key, info]) => `<option value="${key}" ${item.network === key ? 'selected' : ''}>${info.label}</option>`)
+      .join('');
+
+    const row = document.createElement('div');
+    row.className = 'social-editor-row';
+    row.innerHTML = `
+      <div class="social-preview-glyph" style="color: ${escapeHtml(sb.color)};" title="${escapeHtml(net.label)}">
+        ${net.svg}
+      </div>
+      <select data-social-field="network" data-social-idx="${idx}" aria-label="Rede social ${idx + 1}">
+        ${optionsHtml}
+      </select>
+      <input type="url" data-social-field="url" data-social-idx="${idx}" value="${escapeHtml(item.url || '')}" placeholder="${escapeHtml(net.placeholder)}" aria-label="URL da rede social ${idx + 1}" />
+      <div class="social-editor-controls">
+        <button type="button" class="icon-btn" data-social-up="${idx}" title="Mover para esquerda/cima" ${idx === 0 ? 'disabled' : ''}>↑</button>
+        <button type="button" class="icon-btn" data-social-down="${idx}" title="Mover para direita/baixo" ${idx === sb.items.length - 1 ? 'disabled' : ''}>↓</button>
+        <button type="button" class="icon-btn" data-social-del="${idx}" title="Remover rede" style="color:#fca5a5;">✕</button>
+      </div>
+    `;
+    container.appendChild(row);
+  });
 }
 
 function renderLinksEditor() {
@@ -2025,7 +2238,8 @@ function renderLinksEditor() {
 function renderModularExportSnippets() {
   const container = document.getElementById('modular-codes-container');
   const baseStylesAndScript = `${generateStylesBlock()}\n${generateTrackingScript()}`;
-  const headerComponentCode = `<div class="rd-lt-root" style="margin-bottom: 12px;">\n  ${generateHeaderHtml()}\n</div>`;
+  const socialsMarkup = generateSocialBarHtml();
+  const headerComponentCode = `<div class="rd-lt-root" style="margin-bottom: 12px;">\n  ${generateHeaderHtml()}${socialsMarkup ? `\n  ${socialsMarkup}` : ''}\n</div>`;
 
   let html = `
     <div class="modular-snippet-card">
@@ -2105,6 +2319,7 @@ function updatePreviewAndExport() {
     ${generateStylesBlock()}
     <div class="rd-lt-root">
       ${generateHeaderHtml()}
+      ${generateSocialBarHtml()}
       <div class="rd-lt-links">
         ${buttonsHtml}
       </div>
@@ -2290,6 +2505,7 @@ function initEvents() {
       state = treesMap[selectedId];
       renderTreeSwitcher();
       syncFormInputsFromState();
+      renderSocialEditor();
       renderLinksEditor();
       updatePreviewAndExport();
       renderDashboard();
@@ -2503,7 +2719,130 @@ function initEvents() {
     updatePreviewAndExport();
   });
 
-  // Eventos da Aba 2 (Links & GTM)
+  // Eventos da Aba 2 (Barra de Redes Sociais Monocromáticas)
+  const addSocialItem = (networkKey = 'instagram') => {
+    const sb = ensureSocialBar(state);
+    sb.enabled = true;
+    const enabledCheck = document.getElementById('social-enabled');
+    if (enabledCheck) enabledCheck.checked = true;
+    sb.items.push({
+      id: `rd-social-${networkKey}-${Date.now().toString().slice(-4)}`,
+      network: networkKey,
+      url: ''
+    });
+    renderSocialEditor();
+    updatePreviewAndExport();
+  };
+
+  const btnAddSocial = document.getElementById('btn-add-social');
+  if (btnAddSocial) {
+    btnAddSocial.addEventListener('click', () => addSocialItem('instagram'));
+  }
+
+  const quickSocialWrap = document.getElementById('social-quick-add');
+  if (quickSocialWrap) {
+    quickSocialWrap.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-quick-social]');
+      if (!btn) return;
+      addSocialItem(btn.dataset.quickSocial);
+    });
+  }
+
+  const socialEnabledInput = document.getElementById('social-enabled');
+  if (socialEnabledInput) {
+    socialEnabledInput.addEventListener('change', (e) => {
+      ensureSocialBar(state).enabled = e.target.checked;
+      updatePreviewAndExport();
+    });
+  }
+
+  const socialColorPicker = document.getElementById('social-color');
+  const socialColorHex = document.getElementById('social-color-hex');
+  const applySocialColor = (hexVal) => {
+    ensureSocialBar(state).color = hexVal;
+    if (socialColorPicker) socialColorPicker.value = hexVal;
+    if (socialColorHex) socialColorHex.value = hexVal;
+    renderSocialEditor();
+    updatePreviewAndExport();
+  };
+
+  if (socialColorPicker) {
+    socialColorPicker.addEventListener('input', (e) => applySocialColor(e.target.value));
+  }
+  if (socialColorHex) {
+    socialColorHex.addEventListener('input', (e) => {
+      const val = e.target.value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(val)) applySocialColor(val);
+    });
+  }
+  document.querySelectorAll('[data-social-color]').forEach((btn) => {
+    btn.addEventListener('click', () => applySocialColor(btn.dataset.socialColor));
+  });
+
+  const socialSizeRange = document.getElementById('social-size');
+  if (socialSizeRange) {
+    socialSizeRange.addEventListener('input', (e) => {
+      const val = Number(e.target.value) || 26;
+      ensureSocialBar(state).size = val;
+      e.target.style.setProperty('--progress', `${((val - 18) / (42 - 18)) * 100}%`);
+      const lbl = document.getElementById('label-social-size');
+      if (lbl) lbl.textContent = `${val}px`;
+      updatePreviewAndExport();
+    });
+  }
+
+  const socialEditorContainer = document.getElementById('social-editor-container');
+  if (socialEditorContainer) {
+    socialEditorContainer.addEventListener('input', (e) => {
+      const field = e.target.dataset.socialField;
+      const idx = Number(e.target.dataset.socialIdx);
+      const sb = ensureSocialBar(state);
+      if (!field || Number.isNaN(idx) || !sb.items[idx]) return;
+      sb.items[idx][field] = e.target.value;
+      if (field === 'network') {
+        sb.items[idx].id = `rd-social-${e.target.value}-${idx + 1}`;
+        renderSocialEditor();
+      }
+      updatePreviewAndExport();
+    });
+
+    socialEditorContainer.addEventListener('click', (e) => {
+      const sb = ensureSocialBar(state);
+      const upBtn = e.target.closest('[data-social-up]');
+      if (upBtn) {
+        const idx = Number(upBtn.dataset.socialUp);
+        if (idx > 0) {
+          const tmp = sb.items[idx - 1];
+          sb.items[idx - 1] = sb.items[idx];
+          sb.items[idx] = tmp;
+          renderSocialEditor();
+          updatePreviewAndExport();
+        }
+        return;
+      }
+      const downBtn = e.target.closest('[data-social-down]');
+      if (downBtn) {
+        const idx = Number(downBtn.dataset.socialDown);
+        if (idx < sb.items.length - 1) {
+          const tmp = sb.items[idx + 1];
+          sb.items[idx + 1] = sb.items[idx];
+          sb.items[idx] = tmp;
+          renderSocialEditor();
+          updatePreviewAndExport();
+        }
+        return;
+      }
+      const delBtn = e.target.closest('[data-social-del]');
+      if (delBtn) {
+        const idx = Number(delBtn.dataset.socialDel);
+        sb.items.splice(idx, 1);
+        renderSocialEditor();
+        updatePreviewAndExport();
+      }
+    });
+  }
+
+  // Eventos da Aba 3 (Links & GTM)
   document.getElementById('btn-add-link').addEventListener('click', () => {
     const nextNum = state.links.length + 1;
     state.links.push({
@@ -2785,7 +3124,7 @@ function initEvents() {
 
   // Simulador de clique no Preview (registra no dataLayer, no Dashboard local e na Planilha Google se conectada!)
   document.getElementById('live-preview-mount').addEventListener('click', (e) => {
-    const btn = e.target.closest('.rd-lt-btn');
+    const btn = e.target.closest('.rd-lt-btn, .rd-lt-social-link');
     if (!btn) return;
     e.preventDefault();
 
@@ -2855,6 +3194,7 @@ function initEvents() {
           treeName: imported.treeName || tId,
           source: 'imported',
           brand: { ...BUILTIN_TREES['institucional-principal'].brand, ...(imported.brand || {}) },
+          socialBar: imported.socialBar || { enabled: true, color: (imported.design && imported.design.textColor) || '#ffffff', size: 26, items: [] },
           design: { ...BUILTIN_TREES['institucional-principal'].design, ...(imported.design || {}) },
           links: Array.isArray(imported.links) ? imported.links : []
         };

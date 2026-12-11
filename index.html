@@ -13,7 +13,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>RD Links Studio — SESI SENAI</title>
-  <link rel="stylesheet" href="styles.css?v=20261207-5" />
+  <link rel="stylesheet" href="styles.css?v=20261211-3" />
 </head>
 <body>
   <!-- Tela de Bloqueio / Login Seguro (Seguindo autofill-sign-in-form) -->
@@ -384,17 +384,20 @@
         <button type="button" class="tab-btn active" data-tab="tab-brand" role="tab" aria-selected="true">
           1. Marca &amp; Topo
         </button>
+        <button type="button" class="tab-btn" data-tab="tab-social" role="tab" aria-selected="false">
+          2. Redes Sociais
+        </button>
         <button type="button" class="tab-btn" data-tab="tab-links" role="tab" aria-selected="false">
-          2. Links &amp; GTM
+          3. Links &amp; GTM
         </button>
         <button type="button" class="tab-btn" data-tab="tab-design" role="tab" aria-selected="false">
-          3. Visual &amp; Cores
+          4. Visual &amp; Cores
         </button>
         <button type="button" class="tab-btn" data-tab="tab-export" role="tab" aria-selected="false">
-          4. Código RD
+          5. Código RD
         </button>
         <button type="button" class="tab-btn" data-tab="tab-dashboard" role="tab" aria-selected="false">
-          5. 📊 Analytics desta Página
+          6. 📊 Analytics
         </button>
       </nav>
 
@@ -479,7 +482,70 @@
         </div>
       </div>
 
-      <!-- ABA 2: LINKS E BOTÕES -->
+      <!-- ABA 2: REDES SOCIAIS (BARRA NO TOPO) -->
+      <div class="tab-panel" id="tab-social" role="tabpanel">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Barra de Redes Sociais (Acima dos Botões)</h2>
+              <p class="panel-subtitle pretty-text">Adicione os ícones monocromáticos das suas redes sociais logo abaixo do título/bio e acima dos botões principais. Os cliques também são rastreados no GTM e no Dashboard.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-add-social">
+              + Adicionar Rede
+            </button>
+          </div>
+
+          <div class="form-grid" style="margin-bottom: 1rem;">
+            <div class="form-group full">
+              <label class="checkbox-row checkbox-label" for="social-enabled">
+                <input type="checkbox" id="social-enabled" class="visually-hidden" checked />
+                <span>Exibir barra de redes sociais acima dos botões de links</span>
+              </label>
+            </div>
+
+            <div class="form-group">
+              <label for="social-color">
+                <span>Cor Única das Logos</span>
+                <span class="form-hint">Todas as redes usam esta cor</span>
+              </label>
+              <div class="color-field">
+                <input type="color" id="social-color" value="#ffffff" />
+                <input type="text" id="social-color-hex" value="#ffffff" maxlength="7" />
+              </div>
+              <div class="social-color-presets" aria-label="Cores rápidas para os ícones">
+                <button type="button" class="social-swatch-btn" data-social-color="#000000" title="Preto" style="background:#000000;"></button>
+                <button type="button" class="social-swatch-btn" data-social-color="#ffffff" title="Branco" style="background:#ffffff;"></button>
+                <button type="button" class="social-swatch-btn" data-social-color="#005ca9" title="Azul SENAI" style="background:#005ca9;"></button>
+                <button type="button" class="social-swatch-btn" data-social-color="#1d1d1f" title="Grafite Apple" style="background:#1d1d1f;"></button>
+                <button type="button" class="social-swatch-btn" data-social-color="#64748b" title="Cinza Neutro" style="background:#64748b;"></button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="social-size">
+                <span>Tamanho dos Ícones</span>
+                <span id="label-social-size">26px</span>
+              </label>
+              <input type="range" id="social-size" min="18" max="42" value="26" />
+              <span class="form-hint" style="margin-top: 0.25rem;">Padrão recomendado: 24px a 28px</span>
+            </div>
+          </div>
+
+          <div class="social-quick-add" id="social-quick-add">
+            <span class="form-hint" style="margin-right: 0.25rem;">Atalhos rápidos:</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-quick-social="facebook">+ Facebook</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-quick-social="instagram">+ Instagram</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-quick-social="youtube">+ YouTube</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-quick-social="whatsapp">+ WhatsApp</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-quick-social="tiktok">+ TikTok</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-quick-social="linkedin">+ LinkedIn</button>
+          </div>
+
+          <div class="social-editor-list" id="social-editor-container"></div>
+        </div>
+      </div>
+
+      <!-- ABA 3: LINKS E BOTÕES -->
       <div class="tab-panel" id="tab-links" role="tabpanel">
         <div class="panel-card">
           <div class="panel-header">
@@ -814,6 +880,6 @@
   </main>
   </div>
 
-  <script src="app.js?v=20261211-2"></script>
+  <script src="app.js?v=20261211-3"></script>
 </body>
 </html>

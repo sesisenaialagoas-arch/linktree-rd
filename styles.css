@@ -1877,3 +1877,90 @@ input[type="color"] {
   color: var(--text-muted);
 }
 
+/* =========================================================================
+   ABA 2: BARRA DE REDES SOCIAIS MONOCROMÁTICAS
+   ========================================================================= */
+
+.social-color-presets {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.45rem;
+}
+
+.social-swatch-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.social-swatch-btn:hover {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 2px var(--brand-color);
+}
+
+.social-quick-add {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  margin-bottom: 1rem;
+}
+
+.social-editor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.social-editor-row {
+  display: grid;
+  grid-template-columns: 38px 165px 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.social-preview-glyph {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+.social-editor-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+@media (max-width: 720px) {
+  .social-editor-row {
+    grid-template-columns: 36px 1fr;
+  }
+  .social-editor-row input[type="url"] {
+    grid-column: 1 / -1;
+  }
+  .social-editor-controls {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
+
