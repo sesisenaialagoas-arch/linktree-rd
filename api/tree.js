@@ -42,6 +42,7 @@ module.exports = async function handler(req, res) {
             treeId: match.id,
             treeName: match.name || match.data.treeName || match.id,
             brand: match.data.brand || {},
+            socialBar: match.data.socialBar || null,
             design: match.data.design || {},
             links: Array.isArray(match.data.links) ? match.data.links : []
           };
@@ -64,6 +65,7 @@ module.exports = async function handler(req, res) {
           treeId: parsed.treeId || treeId,
           treeName: parsed.treeName || treeId,
           brand: parsed.brand || {},
+          socialBar: parsed.socialBar || null,
           design: parsed.design || {},
           links: Array.isArray(parsed.links) ? parsed.links : []
         };
