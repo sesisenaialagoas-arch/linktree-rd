@@ -1349,11 +1349,105 @@ function generateSocialBarHtml() {
   return `<div class="rd-lt-socials" aria-label="Redes Sociais">\n  ${iconsHtml}\n</div>`;
 }
 
+function isGenericButtonLabel(label) {
+  const val = String(label || '').trim();
+  if (!val) return true;
+  if (/^(link|bot[aã]o|item|novo canal.*)\s*#?\d*$/i.test(val)) return true;
+  const defaults = [
+    'site oficial',
+    'whatsapp comercial',
+    'download catalogo',
+    'whatsapp sp e sul',
+    'agendar demonstracao',
+    'link sem título'
+  ];
+  return defaults.includes(val.toLowerCase());
+}
+
+function truncateText(str, maxLen = 60) {
+  const s = String(str || '').trim();
+  if (s.length <= maxLen) return s;
+  return `${s.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+function formatShortUrl(url) {
+  const raw = String(url || '').trim();
+  if (!raw || raw === '#' || raw === 'https://') return '';
+  if (raw.startsWith('#') || raw.startsWith('mailto:') || raw.startsWith('tel:')) return raw;
+  try {
+    const u = new URL(raw);
+    const host = u.hostname.replace(/^www\./i, '');
+    const path = u.pathname && u.pathname !== '/' ? u.pathname.replace(/\/$/, '') : '';
+    const combined = `${host}${path}`;
+    return combined.length > 42 ? `${combined.slice(0, 41)}…` : combined;
+  } catch {
+    return raw.length > 42 ? `${raw.slice(0, 41)}…` : raw;
+  }
+}
+
+function resolveButtonDisplay(treeObj, buttonId, rawLabel, buttonUrl) {
+  const idStr = String(buttonId || '').trim();
+  const rawStr = String(rawLabel || '').trim();
+  const urlStr = String(buttonUrl || '').trim();
+  const links = (treeObj && Array.isArray(treeObj.links)) ? treeObj.links : [];
+
+  let matchedLink = null;
+  if (idStr) {
+    matchedLink = links.find((l) => String(l.id || '').trim() === idStr) || null;
+  }
+  if (!matchedLink && urlStr && urlStr !== '#' && urlStr !== 'https://') {
+    matchedLink = links.find((l) => String(l.url || '').trim() === urlStr) || null;
+  }
+  if (!matchedLink && rawStr && !isGenericButtonLabel(rawStr)) {
+    matchedLink = links.find((l) => String(l.gtmLabel || '').trim() === rawStr || String(l.title || '').trim() === rawStr) || null;
+  }
+
+  if (matchedLink) {
+    const title = String(matchedLink.title || '').trim() || rawStr || idStr || 'Botão';
+    const finalUrl = String(matchedLink.url || urlStr || '').trim();
+    return {
+      label: title,
+      shortLabel: truncateText(title, 52),
+      hint: formatShortUrl(finalUrl),
+      url: finalUrl
+    };
+  }
+
+  const socials = (treeObj && treeObj.socialBar && Array.isArray(treeObj.socialBar.items)) ? treeObj.socialBar.items : [];
+  if (idStr) {
+    const matchedSocial = socials.find((s) => String(s.id || '').trim() === idStr);
+    if (matchedSocial) {
+      const net = SOCIAL_MONO_ICONS[matchedSocial.network];
+      const title = `Rede Social: ${(net && net.label) || matchedSocial.network}`;
+      const finalUrl = String(matchedSocial.url || urlStr || '').trim();
+      return {
+        label: title,
+        shortLabel: title,
+        hint: formatShortUrl(finalUrl),
+        url: finalUrl
+      };
+    }
+  }
+
+  const hint = formatShortUrl(urlStr);
+  const fallback = rawStr || idStr || 'Botão';
+  const label = isGenericButtonLabel(fallback) && hint ? `${fallback} (${hint})` : fallback;
+  return {
+    label,
+    shortLabel: truncateText(label, 52),
+    hint: isGenericButtonLabel(fallback) ? '' : hint,
+    url: urlStr
+  };
+}
+
 function generateSingleButtonHtml(link, idx) {
   const btnId = escapeHtml(link.id || `rd-lt-btn-${idx + 1}`);
   const gtmEvent = escapeHtml(link.gtmEvent || 'rd_linktree_click');
   const gtmCat = escapeHtml(link.gtmCategory || 'Links RD');
-  const gtmLabel = escapeHtml(link.gtmLabel || link.title || `Botao ${idx + 1}`);
+  const cleanTitle = String(link.title || '').trim();
+  const cleanGtmLabel = String(link.gtmLabel || '').trim();
+  const effectiveLabel = (!isGenericButtonLabel(cleanGtmLabel) ? cleanGtmLabel : '') || cleanTitle || cleanGtmLabel || `Botao ${idx + 1}`;
+  const gtmLabel = escapeHtml(effectiveLabel);
   const rdSelector = escapeHtml(link.rdNativeSelector || '');
   const highlightClass = link.highlight ? ' rd-lt-highlight' : '';
 
@@ -1628,16 +1722,21 @@ function renderGlobalDashboard() {
     treeCounts[tId].count += 1;
 
     const key = `${tId}::${c.button_id || c.button_label}`;
+    const resolved = resolveButtonDisplay(treesMap[tId], c.button_id, c.button_label, c.button_url);
     if (!buttonStats[key]) {
       buttonStats[key] = {
         treeId: tId,
         treeName: treeCounts[tId].name,
         buttonId: c.button_id || '—',
-        buttonLabel: c.button_label || c.button_id || 'Botão',
+        buttonLabel: resolved.label,
+        buttonHint: resolved.hint,
         count: 0,
         lastClick: c.timestamp || '',
         utms: {}
       };
+    } else if (isGenericButtonLabel(buttonStats[key].buttonLabel) && !isGenericButtonLabel(resolved.label)) {
+      buttonStats[key].buttonLabel = resolved.label;
+      buttonStats[key].buttonHint = resolved.hint;
     }
     buttonStats[key].count += 1;
     if (c.timestamp && c.timestamp > buttonStats[key].lastClick) {
@@ -1664,7 +1763,9 @@ function renderGlobalDashboard() {
 
   if (sortedButtons.length > 0) {
     const share = Math.round((sortedButtons[0].count / Math.max(1, total)) * 100);
-    document.getElementById('g-kpi-top-btn').textContent = sortedButtons[0].buttonLabel;
+    const gTopEl = document.getElementById('g-kpi-top-btn');
+    gTopEl.textContent = truncateText(sortedButtons[0].buttonLabel, 46);
+    gTopEl.title = sortedButtons[0].buttonLabel;
     document.getElementById('g-kpi-top-btn-share').textContent = `${sortedButtons[0].count} cliques (${share}% do total)`;
   } else {
     document.getElementById('g-kpi-top-btn').textContent = '—';
@@ -1866,11 +1967,14 @@ function renderDashboard() {
   const utmCounts = {};
   const buttonCountsById = {};
 
-  // Inicializa todos os botões configurados na página (para identificar botões com 0 cliques!)
+  // Inicializa todos os botões configurados na página (usando o texto real do botão!)
   (state.links || []).forEach((l) => {
+    const info = resolveButtonDisplay(state, l.id, l.title || l.gtmLabel, l.url);
     buttonCountsById[l.id] = {
       id: l.id,
-      label: l.gtmLabel || l.title || l.id,
+      label: info.label,
+      shortLabel: info.shortLabel,
+      hint: info.hint,
       count: 0,
       utms: {}
     };
@@ -1885,13 +1989,18 @@ function renderDashboard() {
     utmCounts[utm] = (utmCounts[utm] || 0) + 1;
 
     const bKey = c.button_id || c.button_label || 'botao';
+    const info = resolveButtonDisplay(state, c.button_id, c.button_label, c.button_url);
     if (!buttonCountsById[bKey]) {
       buttonCountsById[bKey] = {
         id: bKey,
-        label: c.button_label || bKey,
+        label: info.label,
+        shortLabel: info.shortLabel,
+        hint: info.hint,
         count: 0,
         utms: {}
       };
+    } else if (!buttonCountsById[bKey].hint && info.hint) {
+      buttonCountsById[bKey].hint = info.hint;
     }
     buttonCountsById[bKey].count += 1;
     buttonCountsById[bKey].utms[utm] = (buttonCountsById[bKey].utms[utm] || 0) + 1;
@@ -1912,7 +2021,9 @@ function renderDashboard() {
   const topBtn = sortedButtons.find((b) => b.count > 0);
   if (topBtn) {
     const share = Math.round((topBtn.count / Math.max(1, total)) * 100);
-    document.getElementById('kpi-top-btn').textContent = topBtn.label;
+    const kpiTopEl = document.getElementById('kpi-top-btn');
+    kpiTopEl.textContent = topBtn.shortLabel || topBtn.label;
+    kpiTopEl.title = topBtn.label;
     document.getElementById('kpi-top-btn-count').textContent = `${topBtn.count} cliques (${share}%)`;
   } else {
     document.getElementById('kpi-top-btn').textContent = '—';
@@ -1927,12 +2038,12 @@ function renderDashboard() {
     if (topBtn) {
       const share = Math.round((topBtn.count / Math.max(1, total)) * 100);
       chips.push(
-        `<div class="insight-chip">⭐ <strong>Líder desta página:</strong> <strong>${escapeHtml(topBtn.label)}</strong> gera <strong>${share}%</strong> dos cliques daqui.</div>`
+        `<div class="insight-chip">⭐ <strong>Líder desta página:</strong> <strong>${escapeHtml(topBtn.shortLabel || topBtn.label)}</strong> gera <strong>${share}%</strong> dos cliques daqui.</div>`
       );
     }
     if (zeroClickBtns.length > 0) {
       chips.push(
-        `<div class="insight-chip" style="border-left-color: var(--warning);">⚠️ <strong>Oportunidade:</strong> ${zeroClickBtns.length} ${zeroClickBtns.length === 1 ? 'botão ainda não recebeu' : 'botões ainda não receberam'} cliques neste período (${escapeHtml(zeroClickBtns.map((b) => b.label).slice(0, 2).join(', '))}).</div>`
+        `<div class="insight-chip" style="border-left-color: var(--warning);">⚠️ <strong>Oportunidade:</strong> ${zeroClickBtns.length} ${zeroClickBtns.length === 1 ? 'botão ainda não recebeu' : 'botões ainda não receberam'} cliques neste período (${escapeHtml(zeroClickBtns.map((b) => b.shortLabel || b.label).slice(0, 2).join(', '))}).</div>`
       );
     }
     if (chips.length === 0) {
@@ -1948,18 +2059,21 @@ function renderDashboard() {
   const barsContainer = document.getElementById('dashboard-bars-container');
   const maxCount = Math.max(1, sortedButtons[0]?.count || 1);
   if (sortedButtons.length === 0) {
-    barsContainer.innerHTML = `<div class="form-hint">Adicione botões na Aba 2 para acompanhar o desempenho.</div>`;
+    barsContainer.innerHTML = `<div class="form-hint">Adicione botões na Aba 3 para acompanhar o desempenho.</div>`;
   } else {
     barsContainer.innerHTML = sortedButtons
       .map((item) => {
         const pct = item.count === 0 ? 2 : Math.max(6, Math.round((item.count / maxCount) * 100));
         const share = total > 0 ? Math.round((item.count / total) * 100) : 0;
         const topU = Object.entries(item.utms).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+        const metaParts = [];
+        if (item.hint) metaParts.push(item.hint);
+        if (topU) metaParts.push(topU);
         return `
           <div class="bar-row">
             <div class="bar-row-meta">
-              <span>${escapeHtml(item.label)} ${topU ? `<small style="color: var(--text-muted);">· ${escapeHtml(topU)}</small>` : ''}</span>
-              <span style="color: ${item.count > 0 ? 'var(--success)' : 'var(--text-muted)'};">${item.count} cliques (${share}%)</span>
+              <span title="${escapeHtml(item.label)}"><strong>${escapeHtml(truncateText(item.label, 68))}</strong>${metaParts.length ? ` <small style="color: var(--text-muted); font-weight: 400;">· ${escapeHtml(metaParts.join(' · '))}</small>` : ''}</span>
+              <span style="color: ${item.count > 0 ? 'var(--success)' : 'var(--text-muted)'}; white-space: nowrap;">${item.count} cliques (${share}%)</span>
             </div>
             <div class="bar-track">
               <div class="bar-fill" style="width: ${pct}%; opacity: ${item.count === 0 ? '0.2' : '1'};"></div>
@@ -1978,14 +2092,15 @@ function renderDashboard() {
       feedEl.innerHTML = `<div class="form-hint">Nenhum clique recente registrado nesta página.</div>`;
     } else {
       feedEl.innerHTML = recent
-        .map(
-          (c) => `
+        .map((c) => {
+          const info = resolveButtonDisplay(state, c.button_id, c.button_label, c.button_url);
+          return `
             <div class="recent-feed-item">
-              <span><strong>${escapeHtml(c.button_label || c.button_id || 'Botão')}</strong> <small style="color: var(--text-muted);">via ${escapeHtml(c.utm_source || '(direto)')}</small></span>
+              <span title="${escapeHtml(info.label)}"><strong>${escapeHtml(truncateText(info.label, 52))}</strong> <small style="color: var(--text-muted);">via ${escapeHtml(c.utm_source || '(direto)')}</small></span>
               <span style="color: var(--text-muted);">${escapeHtml(c.device || 'Desktop')} · ${escapeHtml(formatDateBr(c.timestamp))}</span>
             </div>
-          `
-        )
+          `;
+        })
         .join('');
     }
   }
@@ -2856,7 +2971,7 @@ function initEvents() {
       highlight: false,
       gtmEvent: `click_links_item_${nextNum}`,
       gtmCategory: 'Links RD',
-      gtmLabel: `Link ${nextNum}`,
+      gtmLabel: '',
       rdNativeSelector: '',
       collapsed: false
     });
@@ -2871,10 +2986,21 @@ function initEvents() {
     const idx = Number(e.target.dataset.idx);
     if (!field || Number.isNaN(idx) || !state.links[idx]) return;
 
+    const prevTitle = state.links[idx].title;
     if (e.target.type === 'checkbox') {
       state.links[idx][field] = e.target.checked;
     } else {
       state.links[idx][field] = e.target.value;
+    }
+
+    if (field === 'title') {
+      const currentLabel = String(state.links[idx].gtmLabel || '').trim();
+      if (!currentLabel || isGenericButtonLabel(currentLabel) || currentLabel === String(prevTitle || '').trim()) {
+        state.links[idx].gtmLabel = e.target.value.trim();
+        const cardForLabel = e.target.closest('.link-editor-card');
+        const gtmLabelInput = cardForLabel && cardForLabel.querySelector(`input[data-field="gtmLabel"][data-idx="${idx}"]`);
+        if (gtmLabelInput) gtmLabelInput.value = state.links[idx].gtmLabel;
+      }
     }
 
     if (field === 'iconType') {

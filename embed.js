@@ -198,11 +198,21 @@
     return '<div class="rd-lt-socials" aria-label="Redes Sociais">' + iconsHtml + '</div>';
   }
 
+  function isGenericLabel(val) {
+    var s = String(val || '').trim();
+    if (!s) return true;
+    if (/^(link|bot[aã]o|item|novo canal.*)\s*#?\d*$/i.test(s)) return true;
+    var low = s.toLowerCase();
+    return low === 'site oficial' || low === 'whatsapp comercial' || low === 'download catalogo' || low === 'whatsapp sp e sul' || low === 'agendar demonstracao';
+  }
+
   function renderButton(tree, link, idx) {
     var btnId = esc(link.id || ('rd-lt-btn-' + (idx + 1)));
     var gtmEvent = esc(link.gtmEvent || 'rd_linktree_click');
     var gtmCat = esc(link.gtmCategory || 'Links RD');
-    var gtmLabel = esc(link.gtmLabel || link.title || ('Botao ' + (idx + 1)));
+    var cleanTitle = String(link.title || '').trim();
+    var cleanGtm = String(link.gtmLabel || '').trim();
+    var gtmLabel = esc((!isGenericLabel(cleanGtm) ? cleanGtm : '') || cleanTitle || cleanGtm || ('Botao ' + (idx + 1)));
     var rdSelector = esc(link.rdNativeSelector || '');
     var highlightClass = link.highlight ? ' rd-lt-highlight' : '';
 
