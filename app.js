@@ -1088,16 +1088,77 @@ function renderHomeView() {
 
 function hexToRgba(hex, opacityPercent) {
   const clean = String(hex || '#0f172a').replace('#', '');
-  const r = parseInt(clean.substring(0, 2), 16) || 15;
-  const g = parseInt(clean.substring(2, 4), 16) || 23;
-  const b = parseInt(clean.substring(4, 6), 16) || 42;
+  const rRaw = parseInt(clean.substring(0, 2), 16);
+  const gRaw = parseInt(clean.substring(2, 4), 16);
+  const bRaw = parseInt(clean.substring(4, 6), 16);
+  const r = Number.isNaN(rRaw) ? 15 : rRaw;
+  const g = Number.isNaN(gRaw) ? 23 : gRaw;
+  const b = Number.isNaN(bRaw) ? 42 : bRaw;
   const alpha = Math.max(0, Math.min(100, Number(opacityPercent ?? 5))) / 100;
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function getButtonArrowMarkup(arrowStyle) {
+  const style = arrowStyle || 'arrow-right';
+  if (style === 'none') return '';
+  const map = {
+    'arrow-right': '→',
+    'chevron': `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>`,
+    'arrow-up-right': `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>`,
+    'circle-arrow': `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 16 16 12 12 8"></polyline><line x1="8" y1="12" x2="16" y2="12"></line></svg>`,
+    'double-chevron': `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="13 17 18 12 13 7"></polyline><polyline points="6 17 11 12 6 7"></polyline></svg>`,
+    'plus': `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`
+  };
+  const glyph = map[style] || map['arrow-right'];
+  return `<span class="rd-lt-btn-arrow" aria-hidden="true">${glyph}</span>`;
+}
+
+function getButtonShadowRules(d) {
+  const style = (d && d.btnShadowStyle) || 'hover';
+  const color = (d && d.btnShadowColor) || '#000000';
+  if (style === 'none') {
+    return { base: 'none', hover: 'none', hoverTransform: 'translateY(-2px)' };
+  }
+  if (style === 'soft') {
+    return {
+      base: `0 3px 10px ${hexToRgba(color, 14)}`,
+      hover: `0 8px 20px ${hexToRgba(color, 24)}`,
+      hoverTransform: 'translateY(-2px)'
+    };
+  }
+  if (style === 'medium') {
+    return {
+      base: `0 6px 16px ${hexToRgba(color, 24)}`,
+      hover: `0 12px 26px ${hexToRgba(color, 34)}`,
+      hoverTransform: 'translateY(-2px)'
+    };
+  }
+  if (style === 'strong') {
+    return {
+      base: `0 10px 26px ${hexToRgba(color, 36)}`,
+      hover: `0 16px 34px ${hexToRgba(color, 48)}`,
+      hoverTransform: 'translateY(-3px)'
+    };
+  }
+  if (style === 'solid') {
+    return {
+      base: `4px 4px 0px ${hexToRgba(color, 90)}`,
+      hover: `6px 6px 0px ${hexToRgba(color, 100)}`,
+      hoverTransform: 'translate(-2px, -2px)'
+    };
+  }
+  // 'hover' (padrão anterior)
+  return {
+    base: 'none',
+    hover: `0 8px 20px ${hexToRgba(color, 25)}`,
+    hoverTransform: 'translateY(-2px)'
+  };
 }
 
 function generateStylesBlock() {
   const d = state.design;
   const b = state.brand;
+  const btnShadow = getButtonShadowRules(d);
   const opacityVal = d.bgOpacity !== undefined ? Number(d.bgOpacity) : 5;
   const isFullTransparent = d.transparentBg || opacityVal === 0;
   const bgRule = isFullTransparent ? 'transparent' : hexToRgba(d.bgColor, opacityVal);
@@ -1225,6 +1286,7 @@ function generateStylesBlock() {
     text-decoration: none !important;
     border-radius: ${d.btnRadius};
     border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: ${btnShadow.base};
     transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
     cursor: pointer;
     text-align: left;
@@ -1232,13 +1294,13 @@ function generateStylesBlock() {
     overflow: hidden;
   }
   .rd-lt-btn:hover {
-    transform: translateY(-2px);
+    transform: ${btnShadow.hoverTransform};
     border-color: ${d.btnBorder};
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    box-shadow: ${btnShadow.hover};
   }
   .rd-lt-btn.rd-lt-highlight {
     border: 2px solid ${d.btnBorder};
-    box-shadow: 0 0 0 3px ${d.btnBorder}33;
+    box-shadow: ${d.btnShadowStyle === 'none' ? 'none' : (btnShadow.base !== 'none' ? `${btnShadow.base}, 0 0 0 3px ${d.btnBorder}33` : `0 0 0 3px ${d.btnBorder}33`)};
   }
   .rd-lt-btn-media {
     width: ${d.iconSize};
@@ -1278,9 +1340,13 @@ function generateStylesBlock() {
   }
   .rd-lt-btn-arrow {
     font-size: 1rem;
-    opacity: 0.65;
+    opacity: 0.72;
     padding-left: 4px;
-    transition: transform 0.18s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.18s ease, opacity 0.18s ease;
   }
   .rd-lt-btn:hover .rd-lt-btn-arrow {
     transform: translateX(3px);
@@ -1479,7 +1545,7 @@ function generateSingleButtonHtml(link, idx) {
     <span class="rd-lt-btn-title">${escapeHtml(link.title || 'Link sem título')}</span>
     ${subtitleMarkup}
   </span>
-  <span class="rd-lt-btn-arrow" aria-hidden="true">→</span>
+  ${getButtonArrowMarkup(state.design && state.design.btnArrow)}
 </a>`;
 }
 
@@ -2159,6 +2225,19 @@ function syncFormInputsFromState() {
   document.getElementById('design-btn-radius').value = state.design.btnRadius;
   document.getElementById('design-max-width').value = state.design.maxWidth;
   document.getElementById('design-icon-size').value = state.design.iconSize;
+
+  const arrowEl = document.getElementById('design-btn-arrow');
+  if (arrowEl) arrowEl.value = state.design.btnArrow || 'arrow-right';
+  const shadowStyleEl = document.getElementById('design-btn-shadow-style');
+  const shadowColorEl = document.getElementById('design-btn-shadow-color');
+  const shadowColorHexEl = document.getElementById('design-btn-shadow-color-hex');
+  const shadowColorGroup = document.getElementById('group-btn-shadow-color');
+  const currentShadowStyle = state.design.btnShadowStyle || 'hover';
+  const currentShadowColor = state.design.btnShadowColor || '#000000';
+  if (shadowStyleEl) shadowStyleEl.value = currentShadowStyle;
+  if (shadowColorEl) shadowColorEl.value = currentShadowColor;
+  if (shadowColorHexEl) shadowColorHexEl.value = currentShadowColor;
+  if (shadowColorGroup) shadowColorGroup.style.opacity = currentShadowStyle === 'none' ? '0.45' : '1';
 
   // Sincroniza Aba 2: Redes Sociais
   const sb = ensureSocialBar(state);
@@ -3109,7 +3188,8 @@ function initEvents() {
     ['design-text-color', 'design-text-color-hex', 'textColor'],
     ['design-btn-bg', 'design-btn-bg-hex', 'btnBg'],
     ['design-btn-text', 'design-btn-text-hex', 'btnText'],
-    ['design-btn-border', 'design-btn-border-hex', 'btnBorder']
+    ['design-btn-border', 'design-btn-border-hex', 'btnBorder'],
+    ['design-btn-shadow-color', 'design-btn-shadow-color-hex', 'btnShadowColor']
   ];
 
   colorPairs.forEach(([pickerId, hexId, prop]) => {
@@ -3155,15 +3235,23 @@ function initEvents() {
   opRangeInput.addEventListener('input', (e) => updateBgOpacity(e.target.value));
   opNumInput.addEventListener('input', (e) => updateBgOpacity(e.target.value));
 
-  ['btnRadius', 'maxWidth', 'iconSize'].forEach((prop) => {
+  ['btnRadius', 'maxWidth', 'iconSize', 'btnArrow', 'btnShadowStyle'].forEach((prop) => {
     const idMap = {
       btnRadius: 'design-btn-radius',
       maxWidth: 'design-max-width',
-      iconSize: 'design-icon-size'
+      iconSize: 'design-icon-size',
+      btnArrow: 'design-btn-arrow',
+      btnShadowStyle: 'design-btn-shadow-style'
     }[prop];
 
-    document.getElementById(idMap).addEventListener('change', (e) => {
+    const el = document.getElementById(idMap);
+    if (!el) return;
+    el.addEventListener('change', (e) => {
       state.design[prop] = e.target.value;
+      if (prop === 'btnShadowStyle') {
+        const grp = document.getElementById('group-btn-shadow-color');
+        if (grp) grp.style.opacity = e.target.value === 'none' ? '0.45' : '1';
+      }
       updatePreviewAndExport();
     });
   });

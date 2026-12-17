@@ -89,11 +89,39 @@
 
   function hexToRgba(hex, opacityPercent) {
     var clean = String(hex || '#0f172a').replace('#', '');
-    var r = parseInt(clean.substring(0, 2), 16) || 15;
-    var g = parseInt(clean.substring(2, 4), 16) || 23;
-    var b = parseInt(clean.substring(4, 6), 16) || 42;
+    var rRaw = parseInt(clean.substring(0, 2), 16);
+    var gRaw = parseInt(clean.substring(2, 4), 16);
+    var bRaw = parseInt(clean.substring(4, 6), 16);
+    var r = isNaN(rRaw) ? 15 : rRaw;
+    var g = isNaN(gRaw) ? 23 : gRaw;
+    var b = isNaN(bRaw) ? 42 : bRaw;
     var alpha = Math.max(0, Math.min(100, Number(opacityPercent != null ? opacityPercent : 5))) / 100;
     return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + alpha + ')';
+  }
+
+  function getButtonArrowMarkup(arrowStyle) {
+    var style = arrowStyle || 'arrow-right';
+    if (style === 'none') return '';
+    var map = {
+      'arrow-right': '→',
+      'chevron': '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>',
+      'arrow-up-right': '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>',
+      'circle-arrow': '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 16 16 12 12 8"></polyline><line x1="8" y1="12" x2="16" y2="12"></line></svg>',
+      'double-chevron': '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="13 17 18 12 13 7"></polyline><polyline points="6 17 11 12 6 7"></polyline></svg>',
+      'plus': '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>'
+    };
+    return '<span class="rd-lt-btn-arrow" aria-hidden="true">' + (map[style] || map['arrow-right']) + '</span>';
+  }
+
+  function getButtonShadowRules(d) {
+    var style = (d && d.btnShadowStyle) || 'hover';
+    var color = (d && d.btnShadowColor) || '#000000';
+    if (style === 'none') return { base: 'none', hover: 'none', hoverTransform: 'translateY(-2px)' };
+    if (style === 'soft') return { base: '0 3px 10px ' + hexToRgba(color, 14), hover: '0 8px 20px ' + hexToRgba(color, 24), hoverTransform: 'translateY(-2px)' };
+    if (style === 'medium') return { base: '0 6px 16px ' + hexToRgba(color, 24), hover: '0 12px 26px ' + hexToRgba(color, 34), hoverTransform: 'translateY(-2px)' };
+    if (style === 'strong') return { base: '0 10px 26px ' + hexToRgba(color, 36), hover: '0 16px 34px ' + hexToRgba(color, 48), hoverTransform: 'translateY(-3px)' };
+    if (style === 'solid') return { base: '4px 4px 0px ' + hexToRgba(color, 90), hover: '6px 6px 0px ' + hexToRgba(color, 100), hoverTransform: 'translate(-2px, -2px)' };
+    return { base: 'none', hover: '0 8px 20px ' + hexToRgba(color, 22), hoverTransform: 'translateY(-2px)' };
   }
 
   function injectScopedStyles(tree) {
@@ -102,6 +130,7 @@
 
     var d = tree.design || {};
     var b = tree.brand || {};
+    var btnShadow = getButtonShadowRules(d);
     var sb = tree.socialBar || {};
     var sbColor = sb.color || d.textColor || '#ffffff';
     var sbSize = Number(sb.size || 26);
@@ -133,15 +162,15 @@
       scope + ' .rd-lt-title { margin: 0 0 6px 0; font-size: 1.3rem; font-weight: 700; color: ' + (d.textColor || '#f8fafc') + '; line-height: 1.3; text-wrap: balance; }',
       scope + ' .rd-lt-bio { margin: 0; font-size: 0.94rem; color: ' + (d.textColor || '#f8fafc') + '; opacity: 0.86; line-height: 1.5; white-space: pre-line; text-wrap: pretty; max-width: 92%; }',
       scope + ' .rd-lt-links { display: flex; flex-direction: column; gap: 12px; width: 100%; }',
-      scope + ' .rd-lt-btn { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 13px 16px; background-color: ' + (d.btnBg || '#1e293b') + '; color: ' + (d.btnText || '#ffffff') + ' !important; text-decoration: none !important; border-radius: ' + (d.btnRadius || '14px') + '; border: 1px solid rgba(255, 255, 255, 0.12); transition: transform 0.18s cubic-bezier(0.25, 0.1, 0.25, 1), box-shadow 0.18s ease, border-color 0.18s ease; cursor: pointer; text-align: left; position: relative; overflow: hidden; }',
-      scope + ' .rd-lt-btn:hover { transform: translateY(-2px); border-color: ' + (d.btnBorder || '#3b82f6') + '; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22); }',
-      scope + ' .rd-lt-btn.rd-lt-highlight { border: 2px solid ' + (d.btnBorder || '#3b82f6') + '; box-shadow: 0 0 0 3px ' + (d.btnBorder || '#3b82f6') + '33; }',
+      scope + ' .rd-lt-btn { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 13px 16px; background-color: ' + (d.btnBg || '#1e293b') + '; color: ' + (d.btnText || '#ffffff') + ' !important; text-decoration: none !important; border-radius: ' + (d.btnRadius || '14px') + '; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: ' + btnShadow.base + '; transition: transform 0.18s cubic-bezier(0.25, 0.1, 0.25, 1), box-shadow 0.18s ease, border-color 0.18s ease; cursor: pointer; text-align: left; position: relative; overflow: hidden; }',
+      scope + ' .rd-lt-btn:hover { transform: ' + btnShadow.hoverTransform + '; border-color: ' + (d.btnBorder || '#3b82f6') + '; box-shadow: ' + btnShadow.hover + '; }',
+      scope + ' .rd-lt-btn.rd-lt-highlight { border: 2px solid ' + (d.btnBorder || '#3b82f6') + '; box-shadow: ' + (d.btnShadowStyle === 'none' ? 'none' : (btnShadow.base !== 'none' ? btnShadow.base + ', 0 0 0 3px ' + (d.btnBorder || '#3b82f6') + '33' : '0 0 0 3px ' + (d.btnBorder || '#3b82f6') + '33')) + '; }',
       scope + ' .rd-lt-btn-media { width: ' + (d.iconSize || '38px') + '; height: ' + (d.iconSize || '38px') + '; min-width: ' + (d.iconSize || '38px') + '; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: ' + (d.btnText || '#ffffff') + '; overflow: hidden; }',
       scope + ' .rd-lt-btn-media img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; display: block; }',
       scope + ' .rd-lt-btn-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }',
       scope + ' .rd-lt-btn-title { font-size: 0.96rem; font-weight: 600; line-height: 1.3; color: ' + (d.btnText || '#ffffff') + '; }',
       scope + ' .rd-lt-btn-sub { font-size: 0.78rem; opacity: 0.78; margin-top: 2px; color: ' + (d.btnText || '#ffffff') + '; }',
-      scope + ' .rd-lt-btn-arrow { font-size: 1rem; opacity: 0.65; padding-left: 4px; transition: transform 0.18s ease; }',
+      scope + ' .rd-lt-btn-arrow { font-size: 1rem; opacity: 0.72; padding-left: 4px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: transform 0.18s ease, opacity 0.18s ease; }',
       scope + ' .rd-lt-btn:hover .rd-lt-btn-arrow { transform: translateX(3px); opacity: 1; }'
     ].join('\n');
 
@@ -240,7 +269,7 @@
         '<span class="rd-lt-btn-title">' + esc(link.title || 'Link sem título') + '</span>' +
         subtitleMarkup +
       '</span>' +
-      '<span class="rd-lt-btn-arrow" aria-hidden="true">→</span>' +
+      getButtonArrowMarkup(tree && tree.design && tree.design.btnArrow) +
     '</a>';
   }
 

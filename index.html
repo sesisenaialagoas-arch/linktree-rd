@@ -703,6 +703,39 @@
                 <option value="48px">Miniatura Destacada (48px)</option>
               </select>
             </div>
+
+            <div class="form-group">
+              <label for="design-btn-arrow">Setinha / Indicador do Botão</label>
+              <select id="design-btn-arrow">
+                <option value="arrow-right">Seta Simples (→)</option>
+                <option value="chevron">Chevron Clean (›)</option>
+                <option value="arrow-up-right">Seta Diagonal / Externo (↗)</option>
+                <option value="circle-arrow">Seta em Círculo (➜)</option>
+                <option value="double-chevron">Duplo Chevron (»)</option>
+                <option value="plus">Sinal de Mais (+)</option>
+                <option value="none">Nenhuma (Sem seta)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="design-btn-shadow-style">Sombra dos Botões</label>
+              <select id="design-btn-shadow-style">
+                <option value="hover">Apenas ao passar o mouse (Padrão)</option>
+                <option value="none">Nenhuma (Flat / Sem sombra)</option>
+                <option value="soft">Suave (Fixa + elevação)</option>
+                <option value="medium">Média (Fixa + elevação)</option>
+                <option value="strong">Forte / Destacada</option>
+                <option value="solid">Sólida / Deslocada (4px)</option>
+              </select>
+            </div>
+
+            <div class="form-group" id="group-btn-shadow-color">
+              <label for="design-btn-shadow-color">Cor da Sombra dos Botões</label>
+              <div class="color-input-wrapper">
+                <input type="color" id="design-btn-shadow-color" value="#000000" />
+                <input type="text" id="design-btn-shadow-color-hex" value="#000000" maxlength="7" />
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -880,6 +913,6 @@
   </main>
   </div>
 
-  <script src="app.js?v=20261217-1"></script>
+  <script src="app.js?v=20261217-2"></script>
 </body>
 </html>
