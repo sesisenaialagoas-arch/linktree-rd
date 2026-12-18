@@ -1018,7 +1018,9 @@ function renderHomeView() {
 
   grid.innerHTML = filtered
     .map((tree) => {
-      const linksCount = Array.isArray(tree.links) ? tree.links.length : 0;
+      const allLinksArr = Array.isArray(tree.links) ? tree.links : [];
+      const linksCount = allLinksArr.filter((l) => !l.disabled).length;
+      const pausedCount = allLinksArr.length - linksCount;
       const totalClicks = clicksByTree[tree.treeId] || 0;
       const bgSwatch = (tree.design && tree.design.bgColor) || '#0071e3';
       const logoUrl = tree.brand && (tree.brand.logoUrl || tree.brand.bannerUrl);
@@ -1054,7 +1056,7 @@ function renderHomeView() {
             </div>
             <div class="link-page-meta-item">
               <span>Botões ativos</span>
-              <strong>${linksCount} ${linksCount === 1 ? 'link' : 'links'}</strong>
+              <strong>${linksCount} ${linksCount === 1 ? 'link' : 'links'}${pausedCount > 0 ? ` <small style="color:var(--text-muted);font-weight:500;">(${pausedCount} pausado${pausedCount > 1 ? 's' : ''})</small>` : ''}</strong>
             </div>
             <div class="link-page-meta-item">
               <span>Cliques registrados</span>
@@ -1618,7 +1620,10 @@ function generateFullSingleComponentCode() {
   const styles = generateStylesBlock();
   const header = generateHeaderHtml();
   const socials = generateSocialBarHtml();
-  const buttons = state.links.map((l, i) => generateSingleButtonHtml(l, i)).join('\n    ');
+  const buttons = state.links
+    .map((l, i) => (l.disabled ? '' : generateSingleButtonHtml(l, i)))
+    .filter(Boolean)
+    .join('\n    ');
   const script = generateTrackingScript();
 
   return `${styles}
@@ -2305,8 +2310,9 @@ function renderLinksEditor() {
   }
 
   state.links.forEach((link, idx) => {
+    const isPaused = Boolean(link.disabled);
     const card = document.createElement('div');
-    card.className = 'link-editor-card';
+    card.className = `link-editor-card${isPaused ? ' is-paused' : ''}`;
 
     const buildGroupOptions = (groupName) =>
       Object.entries(SVG_ICONS)
@@ -2331,9 +2337,13 @@ function renderLinksEditor() {
         <div class="link-card-title">
           <span>#${idx + 1}</span>
           <span class="truncate">${escapeHtml(link.title || 'Link sem título')}</span>
+          ${isPaused ? '<span class="paused-pill" title="Este botão está desativado e não aparece na página">Pausado</span>' : ''}
           <span class="gtm-pill" title="Evento GTM">${escapeHtml(link.gtmEvent || 'rd_linktree_click')}</span>
         </div>
         <div class="link-card-controls">
+          <button type="button" class="link-status-toggle ${isPaused ? 'off' : 'on'}" data-toggle-active="${idx}" title="${isPaused ? 'Clique para reativar este botão' : 'Clique para desativar temporariamente (ocultar sem apagar)'}" aria-pressed="${!isPaused}">
+            ${isPaused ? '○ Pausado' : '● Ativo'}
+          </button>
           <button type="button" class="icon-btn" data-move-up="${idx}" title="Mover para cima" aria-label="Mover link ${idx + 1} para cima" ${idx === 0 ? 'disabled' : ''}>↑</button>
           <button type="button" class="icon-btn" data-move-down="${idx}" title="Mover para baixo" aria-label="Mover link ${idx + 1} para baixo" ${idx === state.links.length - 1 ? 'disabled' : ''}>↓</button>
           <button type="button" class="icon-btn" data-duplicate="${idx}" title="Duplicar este link" aria-label="Duplicar link ${idx + 1}">⧉</button>
@@ -2472,6 +2482,7 @@ function renderModularExportSnippets() {
   `;
 
   state.links.forEach((link, idx) => {
+    if (link.disabled) return;
     const snippetId = `code-mod-link-${idx}`;
     const btnWrapperCode = `<div class="rd-lt-root" style="padding-top: 6px; padding-bottom: 6px; background: transparent; box-shadow: none;">\n  ${generateSingleButtonHtml(link, idx)}\n</div>`;
 
@@ -2508,7 +2519,10 @@ function updatePreviewAndExport() {
   const fullCode = generateFullSingleComponentCode();
 
   const previewMount = document.getElementById('live-preview-mount');
-  const buttonsHtml = state.links.map((l, i) => generateSingleButtonHtml(l, i)).join('\n');
+  const buttonsHtml = state.links
+    .map((l, i) => (l.disabled ? '' : generateSingleButtonHtml(l, i)))
+    .filter(Boolean)
+    .join('\n');
   previewMount.innerHTML = `
     ${generateStylesBlock()}
     <div class="rd-lt-root">
@@ -3122,6 +3136,18 @@ function initEvents() {
   });
 
   linksContainer.addEventListener('click', (e) => {
+    const toggleActiveBtn = e.target.closest('[data-toggle-active]');
+    if (toggleActiveBtn) {
+      e.stopPropagation();
+      const idx = Number(toggleActiveBtn.dataset.toggleActive);
+      if (state.links[idx]) {
+        state.links[idx].disabled = !state.links[idx].disabled;
+        renderLinksEditor();
+        updatePreviewAndExport();
+      }
+      return;
+    }
+
     const upBtn = e.target.closest('[data-move-up]');
     if (upBtn) {
       e.stopPropagation();

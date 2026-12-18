@@ -367,27 +367,28 @@
 
     var part = (el.getAttribute('data-part') || 'all').toLowerCase();
     var links = Array.isArray(tree.links) ? tree.links : [];
+    var renderActive = function () {
+      return links.map(function (l, i) { return (l && l.disabled) ? '' : renderButton(tree, l, i); }).join('');
+    };
 
     if (part === 'header') {
       el.innerHTML = '<div class="rd-lt-root" style="margin-bottom:12px;">' + renderHeader(tree.brand) + renderSocials(tree) + '</div>';
     } else if (part === 'socials') {
       el.innerHTML = '<div class="rd-lt-root rd-lt-part-only">' + renderSocials(tree) + '</div>';
     } else if (part === 'links') {
-      var btns = links.map(function (l, i) { return renderButton(tree, l, i); }).join('');
-      el.innerHTML = '<div class="rd-lt-root rd-lt-part-only"><div class="rd-lt-links">' + btns + '</div></div>';
+      el.innerHTML = '<div class="rd-lt-root rd-lt-part-only"><div class="rd-lt-links">' + renderActive() + '</div></div>';
     } else if (part.indexOf('link-') === 0) {
       var idx = parseInt(part.replace('link-', ''), 10) - 1;
-      if (!isNaN(idx) && links[idx]) {
+      if (!isNaN(idx) && links[idx] && !links[idx].disabled) {
         el.innerHTML = '<div class="rd-lt-root rd-lt-part-only">' + renderButton(tree, links[idx], idx) + '</div>';
       } else {
         el.innerHTML = '';
       }
     } else {
-      var allBtns = links.map(function (l, i) { return renderButton(tree, l, i); }).join('');
       el.innerHTML = '<div class="rd-lt-root" data-tree-id="' + esc(tree.treeId) + '">' +
         renderHeader(tree.brand) +
         renderSocials(tree) +
-        '<div class="rd-lt-links">' + allBtns + '</div>' +
+        '<div class="rd-lt-links">' + renderActive() + '</div>' +
       '</div>';
     }
   }
